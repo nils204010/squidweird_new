@@ -61,16 +61,16 @@ public class PlayerSwinging : MonoBehaviour
 
     private void HandleInput()
     {
-        if (Input.GetMouseButtonDown(0))
+        
+        if (Input.GetMouseButton(0) && !isSwinging)
         {
-            if (isSwinging)
-            {
-                DetachRope();
-            }
-            else
-            {
-                TryAttachRope();
-            }
+            TryAttachRope();
+        }
+
+        
+        if (Input.GetMouseButtonUp(0) && isSwinging)
+        {
+            DetachRope();
         }
     }
 
