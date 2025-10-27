@@ -12,6 +12,14 @@ public class PlayerMovement : MonoBehaviour
     public LayerMask GroundLayer;        // A mask to determine what is considered ground.
     private BoxCollider2D playerCollider; // A reference to the player's own collider for the ground check.
 
+    [Header("Coyote Time")]
+    public float CoyoteTime = 0.2f; // time in seconds, in which player is still able to jump after leaving a platform
+    private float coyoteTimeCounter;
+
+    [Header("Jump Buffer")]
+    public float JumpBufferTime = 0.1f;  // time in seconds to buffer a jump input
+    private float jumpBufferCounter;
+
     private Rigidbody2D _rigidbody;
     private float moveX;
 
@@ -26,11 +34,35 @@ public class PlayerMovement : MonoBehaviour
         // Get horizontal input in Update for responsiveness.
         moveX = Input.GetAxisRaw("Horizontal");
 
-        // Handle jump input.
-        if (Input.GetKeyDown(KeyCode.Space) && IsGrounded())
+        // Update Coyote Time
+        if (IsGrounded())
+        {
+            coyoteTimeCounter = CoyoteTime;
+        }
+        else
+        {
+            coyoteTimeCounter -= Time.deltaTime;
+        }
+
+        // Jump Buffer: store jump input for a short duration
+        if (Input.GetKeyDown(KeyCode.Space))
+        {
+            jumpBufferCounter = JumpBufferTime;
+        }
+        else
+        {
+            jumpBufferCounter -= Time.deltaTime;
+        }
+
+        // Handle jump input with coyote time and jump buffer
+        if (jumpBufferCounter > 0f && coyoteTimeCounter > 0f)
         {
             // Set the vertical velocity directly for a consistent jump height, leaving horizontal momentum untouched.
-            _rigidbody.linearVelocity = new Vector2(_rigidbody.linearVelocity.x, JumpForce);
+            _rigidbody.velocity = new Vector2(_rigidbody.velocity.x, JumpForce);
+
+            // consume both coyote time and jump buffer
+            coyoteTimeCounter = 0f;
+            jumpBufferCounter = 0f;
         }
     }
 
@@ -50,7 +82,7 @@ public class PlayerMovement : MonoBehaviour
             // --- GROUND MOVEMENT ---
             // On the ground, we set the velocity directly. This provides snappy, responsive controls
             // and immediately stops the player when keys are released.
-            _rigidbody.linearVelocity = new Vector2(moveX * MoveSpeed, _rigidbody.linearVelocity.y);
+            _rigidbody.velocity = new Vector2(moveX * MoveSpeed, _rigidbody.velocity.y);
         }
         else // --- AIR MOVEMENT ---
         {
@@ -61,7 +93,7 @@ public class PlayerMovement : MonoBehaviour
             {
                 // Check if we are moving away from the intended direction OR if we are below our max air speed.
                 // This allows the player to "brake" and change direction, but prevents them from accelerating infinitely.
-                if (Mathf.Sign(moveX) != Mathf.Sign(_rigidbody.linearVelocity.x) || Mathf.Abs(_rigidbody.linearVelocity.x) < MaxAirSpeed)
+                if (Mathf.Sign(moveX) != Mathf.Sign(_rigidbody.velocity.x) || Mathf.Abs(_rigidbody.velocity.x) < MaxAirSpeed)
                 {
                     // Add a force to the player. This influences their movement instead of overriding it.
                     // ForceMode2D.Force is the default and works well here, as it considers the Rigidbody's mass.
