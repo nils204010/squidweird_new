@@ -16,11 +16,22 @@ public class PlayerRopeController : MonoBehaviour
     private Rope activeRope;
 
     void Start()
-    {
-        rb = GetComponent<Rigidbody2D>();
-        if (ropes.Length > 0)
-            activeRope = ropes[0];
-    }
+{
+    rb = GetComponent<Rigidbody2D>();
+        rb.freezeRotation = true;
+
+
+    // Falls ropes nicht manuell zugewiesen sind, suche alle Rope-Komponenten, die Child-Objekte sind
+    if (ropes == null || ropes.Length == 0)
+        ropes = GetComponentsInChildren<Rope>(includeInactive: true);
+
+    // Ensure main camera set
+    if (mainCamera == null)
+        mainCamera = Camera.main;
+
+    // Verteilt die Seilstartpunkte um den Spieler und initialisiert die Ropes
+    DistributeRopeOffsets();
+}
 
     void Update()
     {
@@ -47,6 +58,7 @@ public class PlayerRopeController : MonoBehaviour
 
         foreach (var rope in ropes)
         {
+            rope.isActiveRope = (rope == activeRope);
             float dist = Vector2.Distance(rope.transform.position, mouseWorld);
             if (dist < closestDist)
             {
@@ -188,4 +200,35 @@ public class PlayerRopeController : MonoBehaviour
             Gizmos.DrawWireSphere(activeRope.transform.position, 0.25f);
         }
     }
+
+    void DistributeRopeOffsets()
+{
+    if (ropes == null || ropes.Length == 0) return;
+
+    float baseRadius = 0.22f;   // Abstand vom Spieler-Mittelpunkt
+    float downBias = -0.12f;    // leicht nach unten
+
+    for (int i = 0; i < ropes.Length; i++)
+    {
+        float angle = (360f / ropes.Length) * i;
+        float rad = angle * Mathf.Deg2Rad;
+
+        // kleine Zufallsabweichung, damit's nicht perfekt symmetrisch ist
+        float rx = Random.Range(-0.03f, 0.03f);
+        float ry = Random.Range(-0.03f, 0.03f);
+
+        Vector3 localOffset = new Vector3(
+            Mathf.Cos(rad) * baseRadius + rx,
+            Mathf.Sin(rad) * baseRadius * 0.5f + downBias + ry,
+            0f
+        );
+
+        // Initialize each rope: parent it to player and set its local position and references
+        ropes[i].Init(transform, rb, localOffset);
+
+        // Ensure the rope has a LineRenderer assigned
+        if (ropes[i].line == null)
+            ropes[i].line = ropes[i].GetComponent<LineRenderer>();
+    }
+}
 }
