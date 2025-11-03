@@ -15,6 +15,13 @@ public class PlayerRopeController : MonoBehaviour
     private Rigidbody2D rb;
     private Rope activeRope;
 
+    [Header("Beard")]
+    [SerializeField] private Transform headTransform;      // Dein HeadPoint (im Inspector zuweisen)
+    [SerializeField] public float widthScale = 1.2f;      // Breite relativ zur Sprite-Breite
+    [SerializeField] private float offsetBelowHead = 0.15f; // positive Zahl = wie viele Units unter dem Kopf die Seile sitzen
+    [SerializeField] private float curveAngle = 60f;      // Gesamtwinkel der Kurve in Grad (z.B. 60)
+    [SerializeField] private float curveDepthFactor = 0.35f; 
+
     void Start()
 {
     rb = GetComponent<Rigidbody2D>();
@@ -201,32 +208,56 @@ public class PlayerRopeController : MonoBehaviour
         }
     }
 
-    void DistributeRopeOffsets()
+   void DistributeRopeOffsets()
 {
     if (ropes == null || ropes.Length == 0) return;
+    if (headTransform == null)
+    {
+        Debug.LogWarning("Head transform not assigned in PlayerRopeController!");
+        return;
+    }
 
-    float baseRadius = 0.22f;   // Abstand vom Spieler-Mittelpunkt
-    float downBias = -0.12f;    // leicht nach unten
+    // berechne Kopf-Position im lokalen Raum des Players (lokale Basis)
+    Vector3 headLocal = transform.InverseTransformPoint(headTransform.position);
+
+    // dynamische Breite: falls ein SpriteRenderer vorhanden ist, orientieren wir uns daran
+    float dynamicWidth = 0.8f; // fallback
+    SpriteRenderer sr = GetComponentInChildren<SpriteRenderer>();
+    if (sr != null)
+    {
+        // bounds.size.x ist in Weltkoordinaten; in lokalen Einheiten bleibt das ok, da wir lokal arbeiten
+        dynamicWidth = sr.bounds.size.x * widthScale;
+    }
+    else
+    {
+        // falls kein Sprite vorhanden, nutze widthScale direkt (tuneable)
+        dynamicWidth = widthScale;
+    }
+
+    // radius/tiefe der Kurve; kleiner Faktor sorgt dafür, dass die Kurve nicht zu tief hängt
+    float radius = Mathf.Max(0.01f, dynamicWidth * curveDepthFactor);
+
+    // Winkelbereich (in Radiant)
+    float startAngle = -curveAngle / 2f;
+    float endAngle = curveAngle / 2f;
 
     for (int i = 0; i < ropes.Length; i++)
     {
-        float angle = (360f / ropes.Length) * i;
-        float rad = angle * Mathf.Deg2Rad;
+        float t = ropes.Length == 1 ? 0.5f : (float)i / (ropes.Length - 1);
+        float angleDeg = Mathf.Lerp(startAngle, endAngle, t);
+        float angle = angleDeg * Mathf.Deg2Rad;
 
-        // kleine Zufallsabweichung, damit's nicht perfekt symmetrisch ist
-        float rx = Random.Range(-0.03f, 0.03f);
-        float ry = Random.Range(-0.03f, 0.03f);
+        // berechne Offset relativ zur Kopf-Position (lokalraum)
+        float x = Mathf.Sin(angle) * radius;
+        float y = -Mathf.Cos(angle) * radius; // negative y -> unterhalb des Kopfes
 
-        Vector3 localOffset = new Vector3(
-            Mathf.Cos(rad) * baseRadius + rx,
-            Mathf.Sin(rad) * baseRadius * 0.5f + downBias + ry,
-            0f
-        );
+        // Wir möchten die Seile um einen festen Betrag unterhalb des Kopfes platzieren:
+        Vector3 localOffset = new Vector3(x, headLocal.y - offsetBelowHead + y, 0f);
 
-        // Initialize each rope: parent it to player and set its local position and references
+        // initialisiere/parent die Rope an den Player mit diesem lokalen Offset
         ropes[i].Init(transform, rb, localOffset);
 
-        // Ensure the rope has a LineRenderer assigned
+        // Sicherstellen, dass LineRenderer gesetzt ist
         if (ropes[i].line == null)
             ropes[i].line = ropes[i].GetComponent<LineRenderer>();
     }

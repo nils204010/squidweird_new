@@ -20,7 +20,7 @@ public class PlayerSwinging : MonoBehaviour
     private bool isSwinging = false;
     private Transform currentAnchor;
 
-    private PlayerMovement playerMovementScript;
+    //private PlayerMovement playerMovementScript;
 
 
     void Start()
@@ -33,7 +33,6 @@ public class PlayerSwinging : MonoBehaviour
 
 
         //Get Movement Script so we can disable it during Swinging
-        playerMovementScript = GetComponent<PlayerMovement>(); 
 
     }
 
@@ -108,10 +107,6 @@ public class PlayerSwinging : MonoBehaviour
             // Re-apply velocity to start the pendulum motion
             rb.linearVelocity = previousVelocity;
 
-            if (playerMovementScript != null)
-        {
-            playerMovementScript.enabled = false;
-        }
 
             lineRenderer.enabled = true;
         }
@@ -124,10 +119,7 @@ public class PlayerSwinging : MonoBehaviour
         lineRenderer.enabled = false;
         currentAnchor = null;
 
-        if (playerMovementScript != null)
-    {
-        playerMovementScript.enabled = true;
-    }
+        
     }
 
     private void HandleRopeVisuals()
