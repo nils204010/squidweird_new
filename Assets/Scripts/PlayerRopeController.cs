@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 
 public class PlayerRopeController : MonoBehaviour
@@ -13,38 +14,40 @@ public class PlayerRopeController : MonoBehaviour
     public string anchorTag = "AnchorPoint";
 
     private Rigidbody2D rb;
-    private Rope activeRope;
 
     [Header("Beard")]
-    [SerializeField] private Transform headTransform;      // Dein HeadPoint (im Inspector zuweisen)
-    [SerializeField] public float widthScale = 1.2f;      // Breite relativ zur Sprite-Breite
-    [SerializeField] private float offsetBelowHead = 0.15f; // positive Zahl = wie viele Units unter dem Kopf die Seile sitzen
-    [SerializeField] private float curveAngle = 60f;      // Gesamtwinkel der Kurve in Grad (z.B. 60)
-    [SerializeField] private float curveDepthFactor = 0.35f; 
+    [SerializeField] private Transform headTransform;
+    [SerializeField] public float widthScale = 1.2f;
+    [SerializeField] private float offsetBelowHead = 0.15f;
+    [SerializeField] private float curveAngle = 60f;
+    [SerializeField] private float curveDepthFactor = 0.35f;
+
+    private Transform highlightedAnchor;
+    private Vector3 originalScale;
+    private SpriteRenderer anchorRenderer;
+    private Color originalColor;
+    [SerializeField] private Color highlightColor = new Color(1f, 0.9f, 0.4f, 1f); // warm glow
+    [SerializeField] private float highlightScale = 1.25f;
 
     void Start()
-{
-    rb = GetComponent<Rigidbody2D>();
+    {
+        rb = GetComponent<Rigidbody2D>();
         rb.freezeRotation = true;
 
+        if (ropes == null || ropes.Length == 0)
+            ropes = GetComponentsInChildren<Rope>(includeInactive: true);
 
-    // Falls ropes nicht manuell zugewiesen sind, suche alle Rope-Komponenten, die Child-Objekte sind
-    if (ropes == null || ropes.Length == 0)
-        ropes = GetComponentsInChildren<Rope>(includeInactive: true);
+        if (mainCamera == null)
+            mainCamera = Camera.main;
 
-    // Ensure main camera set
-    if (mainCamera == null)
-        mainCamera = Camera.main;
-
-    // Verteilt die Seilstartpunkte um den Spieler und initialisiert die Ropes
-    DistributeRopeOffsets();
-}
+        DistributeRopeOffsets();
+    }
 
     void Update()
     {
-        HandleActiveRopeSelection();
         HandleInput();
-        HandleRopeAdjustment();
+        UpdateAnchorHighlight();
+
     }
 
     void FixedUpdate()
@@ -53,75 +56,91 @@ public class PlayerRopeController : MonoBehaviour
     }
 
     // ---------------------------------------------------------------------
-    // Rope Selection (closest to mouse)
-    // ---------------------------------------------------------------------
-    void HandleActiveRopeSelection()
-    {
-        if (ropes.Length == 0) return;
-
-        Vector2 mouseWorld = mainCamera.ScreenToWorldPoint(Input.mousePosition);
-        float closestDist = Mathf.Infinity;
-        Rope closest = null;
-
-        foreach (var rope in ropes)
-        {
-            rope.isActiveRope = (rope == activeRope);
-            float dist = Vector2.Distance(rope.transform.position, mouseWorld);
-            if (dist < closestDist)
-            {
-                closest = rope;
-                closestDist = dist;
-            }
-        }
-
-        activeRope = closest;
-    }
-
-    // ---------------------------------------------------------------------
-    // Input handling (LMB attach, RMB detach)
+    // Input handling (new anchor-based control)
     // ---------------------------------------------------------------------
     void HandleInput()
     {
-        // LEFT CLICK → attach nearest unattached rope
         if (Input.GetMouseButtonDown(0))
         {
-            Rope targetRope = FindClosestRope(false); // unattached
-            if (targetRope != null)
-            {
-                TryAttachRope(targetRope);
-            }
+            TryAttachClosestRope();
+        }
+        else if (Input.GetMouseButtonDown(1))
+        {
+            TryDetachClosestRope();
         }
 
-        // RIGHT CLICK → detach nearest attached rope
-        if (Input.GetMouseButtonDown(1))
+        HandleRopeLengthAdjustment();
+    }
+
+    // Attach the closest unattached rope to the nearest anchor
+    void TryAttachClosestRope()
+    {
+        Transform closestAnchor = GetClosestAnchorToMouse();
+        if (closestAnchor == null) return;
+
+        Rope closestUnattached = ropes
+            .Where(r => !r.IsAttached())
+            .OrderBy(r => Vector2.Distance(r.transform.position, closestAnchor.position))
+            .FirstOrDefault();
+
+        if (closestUnattached != null)
+            closestUnattached.Attach(closestAnchor);
+    }
+
+    // Detach one rope attached to the closest anchor
+    void TryDetachClosestRope()
+    {
+        Transform closestAnchor = GetClosestAnchorToMouse();
+        if (closestAnchor == null) return;
+
+        Rope closestAttached = ropes
+            .Where(r => r.IsAttached() && r.GetAnchor() == closestAnchor)
+            .OrderBy(r => Vector2.Distance(r.transform.position, closestAnchor.position))
+            .FirstOrDefault();
+
+        if (closestAttached != null)
+            closestAttached.Detach();
+    }
+
+    // Shorten/lengthen all ropes attached to the same anchor
+    void HandleRopeLengthAdjustment()
+    {
+        Transform closestAnchor = GetClosestAnchorToMouse();
+        if (closestAnchor == null) return;
+
+        bool shorten = Input.GetKey(KeyCode.W);
+        bool lengthen = Input.GetKey(KeyCode.S);
+
+        if (!shorten && !lengthen) return;
+
+        foreach (Rope rope in ropes)
         {
-            Rope targetRope = FindClosestRope(true); // attached
-            if (targetRope != null)
+            if (rope.IsAttached() && rope.GetAnchor() == closestAnchor)
             {
-                targetRope.Detach();
+                float delta = ropeAdjustSpeed * Time.deltaTime * (lengthen ? 1f : -1f);
+                rope.restLength = Mathf.Max(0.5f, rope.restLength + delta);
             }
         }
     }
 
     // ---------------------------------------------------------------------
-    // Finds closest rope to cursor depending on attachment state
+    // Find closest anchor near the mouse
     // ---------------------------------------------------------------------
-    Rope FindClosestRope(bool onlyAttached)
+    Transform GetClosestAnchorToMouse()
     {
         Vector2 mouseWorld = mainCamera.ScreenToWorldPoint(Input.mousePosition);
-        Rope closest = null;
-        float closestDist = Mathf.Infinity;
+        GameObject[] anchors = GameObject.FindGameObjectsWithTag(anchorTag);
 
-        foreach (var rope in ropes)
+        Transform closest = null;
+        float closestDist = attachRange;
+
+        foreach (var anchor in anchors)
         {
-            if (onlyAttached && !rope.IsAttached()) continue;
-            if (!onlyAttached && rope.IsAttached()) continue;
-
-            float dist = Vector2.Distance(rope.transform.position, mouseWorld);
+            float dist = Vector2.Distance(anchor.transform.position, mouseWorld);
             if (dist < closestDist)
             {
-                closest = rope;
                 closestDist = dist;
+                closest = anchor.transform;
             }
         }
 
@@ -129,49 +148,7 @@ public class PlayerRopeController : MonoBehaviour
     }
 
     // ---------------------------------------------------------------------
-    // Try attaching a rope to nearest anchor near the cursor
-    // ---------------------------------------------------------------------
-    void TryAttachRope(Rope rope)
-    {
-        Vector2 mouseWorldPos = mainCamera.ScreenToWorldPoint(Input.mousePosition);
-        GameObject[] anchors = GameObject.FindGameObjectsWithTag(anchorTag);
-
-        Transform closestAnchor = null;
-        float closestDist = attachRange;
-
-        foreach (var anchor in anchors)
-        {
-            float dist = Vector2.Distance(anchor.transform.position, mouseWorldPos);
-            if (dist <= closestDist)
-            {
-                closestDist = dist;
-                closestAnchor = anchor.transform;
-            }
-        }
-
-        if (closestAnchor != null)
-        {
-            rope.Attach(closestAnchor);
-        }
-    }
-
-    // ---------------------------------------------------------------------
-    // Rope length adjustment (only works for attached rope)
-    // ---------------------------------------------------------------------
-    void HandleRopeAdjustment()
-    {
-        if (activeRope == null || !activeRope.IsAttached()) return;
-
-        if (Input.GetKey(KeyCode.W))
-            activeRope.restLength -= ropeAdjustSpeed * Time.deltaTime;
-        else if (Input.GetKey(KeyCode.S))
-            activeRope.restLength += ropeAdjustSpeed * Time.deltaTime;
-
-        activeRope.restLength = Mathf.Max(activeRope.restLength, 0.5f);
-    }
-
-    // ---------------------------------------------------------------------
-    // Pendulum-style swing force (all attached ropes influence player)
+    // Pendulum-style swinging (unchanged)
     // ---------------------------------------------------------------------
     void ApplySwingForce()
     {
@@ -191,75 +168,85 @@ public class PlayerRopeController : MonoBehaviour
     }
 
     // ---------------------------------------------------------------------
-    // Optional debug visualization
+    // Rope distribution (your existing code)
     // ---------------------------------------------------------------------
-    void OnDrawGizmos()
+    void DistributeRopeOffsets()
     {
-        if (mainCamera == null) return;
-
-        Vector2 mouseWorld = mainCamera.ScreenToWorldPoint(Input.mousePosition);
-        Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(mouseWorld, 0.25f);
-
-        if (activeRope != null)
+        if (ropes == null || ropes.Length == 0) return;
+        if (headTransform == null)
         {
-            Gizmos.color = Color.cyan;
-            Gizmos.DrawWireSphere(activeRope.transform.position, 0.25f);
+            Debug.LogWarning("Head transform not assigned in PlayerRopeController!");
+            return;
+        }
+
+        Vector3 headLocal = transform.InverseTransformPoint(headTransform.position);
+        float dynamicWidth = 0.8f;
+
+        SpriteRenderer sr = GetComponentInChildren<SpriteRenderer>();
+        if (sr != null)
+            dynamicWidth = sr.bounds.size.x * widthScale;
+        else
+            dynamicWidth = widthScale;
+
+        float radius = Mathf.Max(0.01f, dynamicWidth * curveDepthFactor);
+        float startAngle = -curveAngle / 2f;
+        float endAngle = curveAngle / 2f;
+
+        for (int i = 0; i < ropes.Length; i++)
+        {
+            float t = ropes.Length == 1 ? 0.5f : (float)i / (ropes.Length - 1);
+            float angleDeg = Mathf.Lerp(startAngle, endAngle, t);
+            float angle = angleDeg * Mathf.Deg2Rad;
+
+            float x = Mathf.Sin(angle) * radius;
+            float y = -Mathf.Cos(angle) * radius;
+
+            Vector3 localOffset = new Vector3(x, headLocal.y - offsetBelowHead + y, 0f);
+            ropes[i].Init(transform, rb, localOffset);
         }
     }
 
-   void DistributeRopeOffsets()
+
+    void UpdateAnchorHighlight()
 {
-    if (ropes == null || ropes.Length == 0) return;
-    if (headTransform == null)
+    Transform closestAnchor = GetClosestAnchorToMouse();
+
+    // If new anchor is different from current highlighted one
+    if (closestAnchor != highlightedAnchor)
     {
-        Debug.LogWarning("Head transform not assigned in PlayerRopeController!");
-        return;
+        // Reset previous anchor
+        if (highlightedAnchor != null)
+        {
+            highlightedAnchor.localScale = originalScale;
+
+            if (anchorRenderer != null)
+                anchorRenderer.color = originalColor;
+        }
+
+        highlightedAnchor = closestAnchor;
+
+        // Apply highlight to new anchor
+        if (highlightedAnchor != null)
+        {
+            originalScale = highlightedAnchor.localScale;
+            highlightedAnchor.localScale = originalScale * highlightScale;
+
+            anchorRenderer = highlightedAnchor.GetComponent<SpriteRenderer>();
+            if (anchorRenderer != null)
+            {
+                originalColor = anchorRenderer.color;
+                anchorRenderer.color = highlightColor;
+            }
+        }
     }
+}
 
-    // berechne Kopf-Position im lokalen Raum des Players (lokale Basis)
-    Vector3 headLocal = transform.InverseTransformPoint(headTransform.position);
-
-    // dynamische Breite: falls ein SpriteRenderer vorhanden ist, orientieren wir uns daran
-    float dynamicWidth = 0.8f; // fallback
-    SpriteRenderer sr = GetComponentInChildren<SpriteRenderer>();
-    if (sr != null)
+void OnDrawGizmos()
+{
+    if (highlightedAnchor != null)
     {
-        // bounds.size.x ist in Weltkoordinaten; in lokalen Einheiten bleibt das ok, da wir lokal arbeiten
-        dynamicWidth = sr.bounds.size.x * widthScale;
-    }
-    else
-    {
-        // falls kein Sprite vorhanden, nutze widthScale direkt (tuneable)
-        dynamicWidth = widthScale;
-    }
-
-    // radius/tiefe der Kurve; kleiner Faktor sorgt dafür, dass die Kurve nicht zu tief hängt
-    float radius = Mathf.Max(0.01f, dynamicWidth * curveDepthFactor);
-
-    // Winkelbereich (in Radiant)
-    float startAngle = -curveAngle / 2f;
-    float endAngle = curveAngle / 2f;
-
-    for (int i = 0; i < ropes.Length; i++)
-    {
-        float t = ropes.Length == 1 ? 0.5f : (float)i / (ropes.Length - 1);
-        float angleDeg = Mathf.Lerp(startAngle, endAngle, t);
-        float angle = angleDeg * Mathf.Deg2Rad;
-
-        // berechne Offset relativ zur Kopf-Position (lokalraum)
-        float x = Mathf.Sin(angle) * radius;
-        float y = -Mathf.Cos(angle) * radius; // negative y -> unterhalb des Kopfes
-
-        // Wir möchten die Seile um einen festen Betrag unterhalb des Kopfes platzieren:
-        Vector3 localOffset = new Vector3(x, headLocal.y - offsetBelowHead + y, 0f);
-
-        // initialisiere/parent die Rope an den Player mit diesem lokalen Offset
-        ropes[i].Init(transform, rb, localOffset);
-
-        // Sicherstellen, dass LineRenderer gesetzt ist
-        if (ropes[i].line == null)
-            ropes[i].line = ropes[i].GetComponent<LineRenderer>();
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(highlightedAnchor.position, 0.2f);
     }
 }
 }
