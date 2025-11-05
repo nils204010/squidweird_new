@@ -48,6 +48,7 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
     {
         HandleMouseInput();
         HandleMouseWheel();
+        HandleKeyboardInput();
     }
 
     void FixedUpdate()
@@ -63,7 +64,7 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
 
     #region Input Handling
 
-    // Handle left mouse hold for shooting and right click for detaching
+    // Handle left mouse hold for shooting, right click for detaching
     void HandleMouseInput()
     {
         if (activeStrand != null)
@@ -97,11 +98,26 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
         SetActiveStrand(strands[currentIndex]);
     }
 
+    // Add/Remove segments using W/S
+    void HandleKeyboardInput()
+    {
+        if (activeStrand == null) return;
+
+        if (Input.GetKeyDown(KeyCode.W))
+        {
+            AddSegmentToStrand(activeStrand);
+        }
+
+        if (Input.GetKeyDown(KeyCode.S))
+        {
+            RemoveSegmentFromStrand(activeStrand);
+        }
+    }
+
     #endregion
 
     #region Strand Management
 
-    // Create initial strands around the player
     void InitializeStrands()
     {
         float angleStep = 360f / strandCount;
@@ -160,7 +176,6 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
         strands.Add(strand);
     }
 
-    // Set which strand is currently active and highlight it
     void SetActiveStrand(BeardStrand strand)
     {
         if (activeStrand != null) HighlightStrand(activeStrand, false);
@@ -169,7 +184,6 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
         HighlightStrand(activeStrand, true);
     }
 
-    // Highlight or unhighlight a strand for visual feedback
     void HighlightStrand(BeardStrand strand, bool highlight)
     {
         Color col = highlight ? Color.red : Color.white;
@@ -180,11 +194,79 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
         }
     }
 
+    void AddSegmentToStrand(BeardStrand strand)
+    {
+        if (strand.segments.Count == 0) return;
+
+        BeardSegment last = GetLastSegment(strand);
+        Transform targetAnchor = strand.isAttached ? strand.targetAnchor : null;
+
+        // Create new segment at last segment's position
+        BeardSegment newSeg = new BeardSegment();
+        newSeg.gameObject = Instantiate(segmentPrefab, last.gameObject.transform.position, Quaternion.identity, transform);
+
+        Rigidbody2D rb = newSeg.gameObject.GetComponent<Rigidbody2D>();
+        if (rb == null) rb = newSeg.gameObject.AddComponent<Rigidbody2D>();
+        rb.gravityScale = gravityScale;
+        rb.mass = 0.1f;
+        newSeg.rigidbody = rb;
+
+        // Connect to previous segment
+        SpringJoint2D sj = newSeg.gameObject.AddComponent<SpringJoint2D>();
+        sj.connectedBody = last.rigidbody;
+        sj.autoConfigureDistance = false;
+        sj.distance = segmentLength;
+        sj.dampingRatio = springDamping;
+        sj.frequency = springFrequency;
+
+        newSeg.previous = last;
+        strand.segments.Add(newSeg);
+
+        // Reattach anchor if needed
+        if (strand.isAttached && targetAnchor != null)
+        {
+            SpringJoint2D[] joints = last.gameObject.GetComponents<SpringJoint2D>();
+            foreach (var joint in joints)
+            {
+                if (joint.connectedBody != null && joint.connectedBody.transform == targetAnchor)
+                    Destroy(joint);
+            }
+            AttachStrand(strand, newSeg, targetAnchor);
+        }
+        // After adding new segment
+        if (strand == activeStrand)
+            HighlightStrand(strand, true);
+
+    }
+
+    void RemoveSegmentFromStrand(BeardStrand strand)
+    {
+        // Ensure at least 3 segments remain
+        if (strand.segments.Count <= 3) return;
+
+        BeardSegment last = GetLastSegment(strand);
+        Transform targetAnchor = strand.isAttached ? strand.targetAnchor : null;
+
+        Destroy(last.gameObject);
+        strand.segments.RemoveAt(strand.segments.Count - 1);
+
+        // Reattach anchor to new last segment if needed
+        if (strand.isAttached && targetAnchor != null)
+        {
+            BeardSegment newLast = GetLastSegment(strand);
+            AttachStrand(strand, newLast, targetAnchor);
+        }
+
+        // Re-highlight if active strand
+        if (strand == activeStrand)
+            HighlightStrand(strand, true);
+    }
+
+
     #endregion
 
     #region Strand Physics
 
-    // Keep the first segment attached to the player
     void UpdateStrandBase(BeardStrand strand)
     {
         if (strand.segments.Count == 0) return;
@@ -195,43 +277,38 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
         first.gameObject.transform.position = (Vector2)transform.position + offset;
     }
 
-    // Move the last segment towards the mouse when shooting
     void UpdateShooting(BeardStrand strand)
     {
-        if (!strand.isShooting || strand.segments.Count == 0) return;
+        if (strand.segments.Count == 0) return;
+
+        // Only shoot if mouse held
+        if (!strand.isShooting) return;
 
         BeardSegment last = GetLastSegment(strand);
         if (last == null || last.rigidbody == null) return;
 
-        ShootLastSegment(last);
+        Vector2 mouseWorld = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+        Vector2 dir = mouseWorld - (Vector2)last.gameObject.transform.position;
+        last.rigidbody.AddForce(dir.normalized * shootForce, ForceMode2D.Force);
 
-        // Check if the last segment hits an anchor
+        // Raycast to detect anchor
         RaycastHit2D hit = Physics2D.Raycast(last.gameObject.transform.position, Vector2.zero, 0f, anchorLayer);
         if (hit.collider != null)
         {
-            AttachStrand(strand, last, hit.collider.transform);
+            AttachStrand(strand, last, hit.collider.transform); // overwrite existing attachment
         }
     }
 
-    // Get the last segment of a strand
+
     BeardSegment GetLastSegment(BeardStrand strand)
     {
         if (strand.segments.Count == 0) return null;
         return strand.segments[strand.segments.Count - 1];
     }
 
-    // Apply force to move the last segment toward the mouse
-    void ShootLastSegment(BeardSegment last)
-    {
-        Vector2 mouseWorld = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-        Vector2 dir = mouseWorld - (Vector2)last.gameObject.transform.position;
-        last.rigidbody.AddForce(dir.normalized * shootForce, ForceMode2D.Force);
-    }
-
-    // Attach the strand to the anchor point
     void AttachStrand(BeardStrand strand, BeardSegment last, Transform anchor)
     {
-        if (strand.isAttached) return;
+        if (last == null || anchor == null) return;
 
         Rigidbody2D anchorBody = anchor.GetComponent<Rigidbody2D>();
         if (anchorBody == null)
@@ -240,19 +317,35 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
             anchorBody.bodyType = RigidbodyType2D.Static;
         }
 
-        SpringJoint2D sj = last.gameObject.AddComponent<SpringJoint2D>();
-        sj.connectedBody = anchorBody;
-        sj.autoConfigureDistance = false;
-        sj.distance = 0f;
-        sj.dampingRatio = springDamping;
-        sj.frequency = springFrequency;
+        // Remove old anchor joint from previous last segment
+        if (strand.isAttached && strand.targetAnchor != null)
+        {
+            BeardSegment oldLast = strand.segments[strand.segments.Count - 2]; // previous last segment
+            if (oldLast != null)
+            {
+                SpringJoint2D[] joints = oldLast.gameObject.GetComponents<SpringJoint2D>();
+                foreach (var sj in joints)
+                {
+                    if (sj.connectedBody != null && sj.connectedBody.transform == strand.targetAnchor)
+                        Destroy(sj);
+                }
+            }
+        }
+
+        // Add new joint on current last segment
+        SpringJoint2D sjNew = last.gameObject.AddComponent<SpringJoint2D>();
+        sjNew.connectedBody = anchorBody;
+        sjNew.autoConfigureDistance = false;
+        sjNew.distance = 0f;
+        sjNew.dampingRatio = springDamping;
+        sjNew.frequency = springFrequency;
 
         strand.isAttached = true;
         strand.isShooting = false;
         strand.targetAnchor = anchor;
     }
 
-    // Detach the active strand from its anchor (segments remain intact)
+
     void DetachActiveStrand()
     {
         if (activeStrand == null || activeStrand.targetAnchor == null) return;
@@ -263,7 +356,6 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
             SpringJoint2D[] joints = last.gameObject.GetComponents<SpringJoint2D>();
             foreach (var sj in joints)
             {
-                // Only destroy the joint connected to the anchor
                 if (sj.connectedBody != null && sj.connectedBody.transform == activeStrand.targetAnchor)
                 {
                     Destroy(sj);
