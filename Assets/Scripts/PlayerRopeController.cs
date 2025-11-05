@@ -5,7 +5,7 @@ public class PlayerRopeController : MonoBehaviour
 {
     [Header("References")]
     public Camera mainCamera;
-    public Rope[] ropes;
+    [HideInInspector] public Rope[] ropes;
 
     [Header("Swinging")]
     public float swingForce = 5f;
@@ -15,12 +15,26 @@ public class PlayerRopeController : MonoBehaviour
 
     private Rigidbody2D rb;
 
+    [Header("Beard Strands")]
+    [SerializeField] private int strandCount;
+    public float restLength = 3f;            // Ruhe-Länge (bei Attach wird sie gesetzt)
+    public float stiffness = 40f;            // Federkonstante (k)
+    public float maxTension = 150f;          // wenn überschritten -> Detach/Break
+    public float dampingFactor = 0.05f;      // sehr kleiner Dämpfungsfaktor
+    public float maxAllowedLength = 25f;
+    public float maxAppliedForce = 800f;
+    public Color lowTensionColor = Color.green;
+    public Color midTensionColor = Color.yellow;
+    public Color highTensionColor = Color.red;
+    public Vector3 startOffset = Vector3.zero;  // wird vom Controller gesetzt
+
+
     [Header("Beard")]
     [SerializeField] private Transform headTransform;
-    [SerializeField] public float widthScale = 1.2f;
     [SerializeField] private float offsetBelowHead = 0.15f;
     [SerializeField] private float curveAngle = 60f;
     [SerializeField] private float curveDepthFactor = 0.35f;
+    public float widthScale = 1.2f;
 
     private Transform highlightedAnchor;
     private Vector3 originalScale;
@@ -29,8 +43,34 @@ public class PlayerRopeController : MonoBehaviour
     [SerializeField] private Color highlightColor = new Color(1f, 0.9f, 0.4f, 1f); // warm glow
     [SerializeField] private float highlightScale = 1.25f;
 
+    private void SetUpBeard()
+    {
+        Rope ropePrefab = Resources.Load<Rope>("Rope");
+        ropes = new Rope[strandCount];
+
+        for (int i = 0; i < strandCount; i++)
+        {
+            ropes[i] = Instantiate(ropePrefab, new Vector3(0, 0, 0), Quaternion.identity);
+            ropes[i].player = transform;
+            ropes[i].playerRb = rb;
+            ropes[i].restLength = restLength;
+            ropes[i].stiffness = stiffness;
+            ropes[i].maxTension = maxTension;
+            ropes[i].dampingFactor = dampingFactor;
+            ropes[i].maxAllowedLength = maxAllowedLength;
+            ropes[i].maxAppliedForce = maxAppliedForce;
+            ropes[i].lowTensionColor = lowTensionColor;
+            ropes[i].midTensionColor = midTensionColor;
+            ropes[i].highTensionColor = highTensionColor;
+            ropes[i].startOffset = startOffset;
+        }
+    }
+
     void Start()
     {
+        // The Editor will be much cleaner this way I guess
+        SetUpBeard();
+
         rb = GetComponent<Rigidbody2D>();
         rb.freezeRotation = true;
 
@@ -208,38 +248,38 @@ public class PlayerRopeController : MonoBehaviour
 
 
     void UpdateAnchorHighlight()
-{
-    Transform closestAnchor = GetClosestAnchorToMouse();
-
-    // If new anchor is different from current highlighted one
-    if (closestAnchor != highlightedAnchor)
     {
-        // Reset previous anchor
-        if (highlightedAnchor != null)
+        Transform closestAnchor = GetClosestAnchorToMouse();
+
+        // If new anchor is different from current highlighted one
+        if (closestAnchor != highlightedAnchor)
         {
-            highlightedAnchor.localScale = originalScale;
-
-            if (anchorRenderer != null)
-                anchorRenderer.color = originalColor;
-        }
-
-        highlightedAnchor = closestAnchor;
-
-        // Apply highlight to new anchor
-        if (highlightedAnchor != null)
-        {
-            originalScale = highlightedAnchor.localScale;
-            highlightedAnchor.localScale = originalScale * highlightScale;
-
-            anchorRenderer = highlightedAnchor.GetComponent<SpriteRenderer>();
-            if (anchorRenderer != null)
+            // Reset previous anchor
+            if (highlightedAnchor != null)
             {
-                originalColor = anchorRenderer.color;
-                anchorRenderer.color = highlightColor;
+                highlightedAnchor.localScale = originalScale;
+
+                if (anchorRenderer != null)
+                    anchorRenderer.color = originalColor;
+            }
+
+            highlightedAnchor = closestAnchor;
+
+            // Apply highlight to new anchor
+            if (highlightedAnchor != null)
+            {
+                originalScale = highlightedAnchor.localScale;
+                highlightedAnchor.localScale = originalScale * highlightScale;
+
+                anchorRenderer = highlightedAnchor.GetComponent<SpriteRenderer>();
+                if (anchorRenderer != null)
+                {
+                    originalColor = anchorRenderer.color;
+                    anchorRenderer.color = highlightColor;
+                }
             }
         }
     }
-}
 
 void OnDrawGizmos()
 {

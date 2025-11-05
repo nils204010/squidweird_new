@@ -9,22 +9,22 @@ public class Rope : MonoBehaviour
     public LineRenderer line;                // LineRenderer (Inspector oder auto)
 
     [Header("Rope Physics")]
-    public float restLength = 3f;            // Ruhe-Länge (bei Attach wird sie gesetzt)
-    public float stiffness = 40f;            // Federkonstante (k)
-    public float maxTension = 150f;          // wenn überschritten -> Detach/Break
-    public float dampingFactor = 0.05f;      // sehr kleiner Dämpfungsfaktor
+    public float restLength;            // Ruhe-Länge (bei Attach wird sie gesetzt)
+    public float stiffness;            // Federkonstante (k)
+    public float maxTension;          // wenn überschritten -> Detach/Break
+    public float dampingFactor;      // sehr kleiner Dämpfungsfaktor
 
     [Header("Safety")]
-    public float maxAllowedLength = 25f;
-    public float maxAppliedForce = 800f;
+    public float maxAllowedLength;
+    public float maxAppliedForce;
 
     [Header("Colors")]
-    public Color lowTensionColor = Color.green;
-    public Color midTensionColor = Color.yellow;
-    public Color highTensionColor = Color.red;
+    public Color lowTensionColor;
+    public Color midTensionColor;
+    public Color highTensionColor;
 
     [Header("Visual Offset (local to player)")]
-    public Vector3 startOffset = Vector3.zero;  // wird vom Controller gesetzt
+    public Vector3 startOffset;  // wird vom Controller gesetzt
 
     [HideInInspector] public bool isActiveRope = false;
 
