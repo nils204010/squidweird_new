@@ -168,7 +168,7 @@ public class PlayerRopeController : MonoBehaviour
     }
 
     // ---------------------------------------------------------------------
-    // Rope distribution (your existing code)
+    // Rope distribution 
     // ---------------------------------------------------------------------
     void DistributeRopeOffsets()
     {

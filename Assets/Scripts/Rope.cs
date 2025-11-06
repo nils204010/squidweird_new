@@ -13,6 +13,7 @@ public class Rope : MonoBehaviour
     public float stiffness = 40f;            // Federkonstante (k)
     public float maxTension = 150f;          // wenn überschritten -> Detach/Break
     public float dampingFactor = 0.05f;      // sehr kleiner Dämpfungsfaktor
+    
 
     [Header("Safety")]
     public float maxAllowedLength = 25f;
