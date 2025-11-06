@@ -78,9 +78,10 @@ public class PlayerRopeController : MonoBehaviour
         Transform closestAnchor = GetClosestAnchorToMouse();
         if (closestAnchor == null) return;
 
+        // Find closest unattached + unbroken rope *to the beard root*, not the anchor
         Rope closestUnattached = ropes
-            .Where(r => !r.IsAttached())
-            .OrderBy(r => Vector2.Distance(r.transform.position, closestAnchor.position))
+            .Where(r => !r.IsBroken() && !r.IsAttached())
+            .OrderBy(r => Vector2.Distance(r.GetBeardRootPosition(), closestAnchor.position))
             .FirstOrDefault();
 
         if (closestUnattached != null)
@@ -94,8 +95,8 @@ public class PlayerRopeController : MonoBehaviour
         if (closestAnchor == null) return;
 
         Rope closestAttached = ropes
-            .Where(r => r.IsAttached() && r.GetAnchor() == closestAnchor)
-            .OrderBy(r => Vector2.Distance(r.transform.position, closestAnchor.position))
+            .Where(r => !r.IsBroken() && r.IsAttached() && r.GetAnchor() == closestAnchor)
+            .OrderBy(r => Vector2.Distance(r.GetRopeTipPosition(), closestAnchor.position))
             .FirstOrDefault();
 
         if (closestAttached != null)

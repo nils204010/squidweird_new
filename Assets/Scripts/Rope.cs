@@ -26,6 +26,8 @@ public class Rope : MonoBehaviour
     [Header("Visual Offset (local to player)")]
     public Vector3 startOffset = Vector3.zero;  // wird vom Controller gesetzt
 
+    private Vector3 brokenOffset;
+
     [HideInInspector] public bool isActiveRope = false;
 
     // intern
@@ -35,6 +37,12 @@ public class Rope : MonoBehaviour
     private Color currentColor;
     private Vector3 freeEndPos; // Endpunkt, wenn nicht attached
     private Material originalMaterial;
+    private bool isBroken = false;
+    public bool IsBroken() => isBroken; 
+    public Vector2 GetBeardRootPosition() => player.TransformPoint(startOffset);
+    public Vector2 GetRopeTipPosition() => line.GetPosition(1);
+
+    public bool IsAttached() => isAttached && !isBroken;
 
     void Awake()
     {
@@ -134,8 +142,7 @@ public class Rope : MonoBehaviour
             // break
             if (currentTension >= maxTension)
             {
-                Debug.Log($"{name}: Seil gerissen (Tension {currentTension})");
-                Detach();
+                BreakRope();
                 return;
             }
         }
@@ -155,6 +162,26 @@ public class Rope : MonoBehaviour
         }
     }
 
+
+    public void BreakRope()
+    {
+        if (isBroken) return;
+
+        isBroken = true;
+        isAttached = false;
+        anchorPoint = null;
+
+        // rope should hang downward by its rest length (not sagAmount)
+        brokenOffset = Vector3.down * restLength;
+
+        // visually indicate broken rope
+        currentColor = Color.red;
+        ApplyColor(currentColor);
+
+        // ensure the rope stays visible
+        line.enabled = true;
+    }
+
     void SimulateFreeHanging()
     {
         // When not attached, the rope end should hang below its start (rope transform)
@@ -166,32 +193,28 @@ public class Rope : MonoBehaviour
     }
 
     void UpdateLine()
-{
-    Vector3 startPos = transform.position;
-    Vector3 endPos = isAttached && anchorPoint != null ? anchorPoint.position : freeEndPos;
-
-    line.SetPosition(0, startPos);
-    line.SetPosition(1, endPos);
-
-    // Grundfarbe (Spannung)
-    ApplyColor(currentColor);
-
-    // Highlight für aktive Rope
-    if (isActiveRope)
     {
-        float pulse = 0.5f + Mathf.PingPong(Time.time * 3f, 0.5f); // schneller
-        Color glow = Color.Lerp(currentColor, Color.white, pulse * 0.8f); // stärker
-        float widthPulse = 0.05f + 0.03f * pulse;
-        line.startWidth = widthPulse;
-        line.endWidth = widthPulse;
+        if (isBroken)
+        {
+            Vector3 root = transform.position;   // rope origin on beard
+            Vector3 tip = root + brokenOffset;   // long dangling rope
 
-        line.startColor = glow;
-        line.endColor = glow;
+            line.startWidth = 0.05f;
+            line.endWidth = 0.05f;
 
-        if (line.material != null && line.material.HasProperty("_Color"))
-            line.material.color = glow * 3f; // richtig starkes Leuchten
+            line.SetPosition(0, root);
+            line.SetPosition(1, tip);
+            return;
+        }
+
+        Vector3 startPos = transform.position;
+        Vector3 endPos = isAttached && anchorPoint != null ? anchorPoint.position : freeEndPos;
+
+        line.SetPosition(0, startPos);
+        line.SetPosition(1, endPos);
+
+        ApplyColor(currentColor);
     }
-}
 
     void ApplyColor(Color c)
     {
@@ -227,6 +250,5 @@ public class Rope : MonoBehaviour
         freeEndPos = transform.position + transform.TransformDirection(Vector3.down) * restLength;
     }
 
-    public bool IsAttached() => isAttached;
     public Transform GetAnchor() => anchorPoint;
 }
