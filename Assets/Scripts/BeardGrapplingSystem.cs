@@ -210,39 +210,72 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
     }
 
     void AddSegmentToStrand(BeardStrand strand)
+{
+    if (strand.segments.Count == 0) return;
+
+    // Letztes Segment vor dem Anker
+    BeardSegment last = GetLastSegment(strand);
+
+    // Neues Segment am Ende der Kette spawn
+    BeardSegment newSeg = new BeardSegment();
+    Vector2 spawnPos = (Vector2)last.gameObject.transform.position;
+    newSeg.gameObject = Instantiate(segmentPrefab, spawnPos, Quaternion.identity, transform);
+
+    Rigidbody2D rb = newSeg.gameObject.GetComponent<Rigidbody2D>();
+    if (rb == null) rb = newSeg.gameObject.AddComponent<Rigidbody2D>();
+    rb.gravityScale = gravityScale;
+    rb.mass = 0.1f;
+    newSeg.rigidbody = rb;
+
+    // Alte Verbindung zum Anchor trennen (falls vorhanden)
+    if (strand.isAttached && strand.targetAnchor != null)
     {
-        if (strand.segments.Count == 0) return;
-
-        BeardSegment last = GetLastSegment(strand);
-        Transform targetAnchor = strand.isAttached ? strand.targetAnchor : null;
-
-        BeardSegment newSeg = new BeardSegment();
-        newSeg.gameObject = Instantiate(segmentPrefab, last.gameObject.transform.position, Quaternion.identity, transform);
-
-        Rigidbody2D rb = newSeg.gameObject.GetComponent<Rigidbody2D>();
-        if (rb == null) rb = newSeg.gameObject.AddComponent<Rigidbody2D>();
-        rb.gravityScale = gravityScale;
-        rb.mass = 0.1f;
-        newSeg.rigidbody = rb;
-
-        SpringJoint2D sj = newSeg.gameObject.AddComponent<SpringJoint2D>();
-        sj.connectedBody = last.rigidbody;
-        sj.autoConfigureDistance = false;
-        sj.distance = segmentLength;
-        sj.dampingRatio = springDamping;
-        sj.frequency = springFrequency;
-
-        newSeg.previous = last;
-        strand.segments.Add(newSeg);
-
-        if (strand.isAttached && targetAnchor != null)
+        SpringJoint2D[] oldJoints = last.gameObject.GetComponents<SpringJoint2D>();
+        foreach (var sj in oldJoints)
         {
-            AttachStrand(strand, newSeg, targetAnchor);
+            if (sj.connectedBody != null && sj.connectedBody.transform == strand.targetAnchor)
+                Destroy(sj);
+        }
+    }
+
+    // Verbinde altes letztes Segment mit neuem Segment
+    SpringJoint2D jointToNew = last.gameObject.AddComponent<SpringJoint2D>();
+    jointToNew.connectedBody = rb;
+    jointToNew.autoConfigureDistance = false;
+    jointToNew.distance = segmentLength;
+    jointToNew.dampingRatio = springDamping;
+    jointToNew.frequency = springFrequency;
+
+    // Falls Strang attached, verbinde neues Segment mit dem Anchor
+    if (strand.isAttached && strand.targetAnchor != null)
+    {
+        Rigidbody2D anchorRb = strand.targetAnchor.GetComponent<Rigidbody2D>();
+        if (anchorRb == null)
+        {
+            anchorRb = strand.targetAnchor.gameObject.AddComponent<Rigidbody2D>();
+            anchorRb.bodyType = RigidbodyType2D.Static;
         }
 
-        if (strand == activeStrand)
-            HighlightStrand(strand, true);
+        SpringJoint2D jointToAnchor = newSeg.gameObject.AddComponent<SpringJoint2D>();
+        jointToAnchor.connectedBody = anchorRb;
+        jointToAnchor.autoConfigureDistance = false;
+        jointToAnchor.distance = 0f;
+        jointToAnchor.dampingRatio = springDamping;
+        jointToAnchor.frequency = springFrequency;
     }
+
+    // Neues Segment ans Ende der Segmentliste
+    strand.segments.Add(newSeg);
+
+    if (strand == activeStrand)
+        HighlightStrand(strand, true);
+}
+
+
+
+
+
+
 
     void RemoveSegmentFromStrand(BeardStrand strand)
     {
