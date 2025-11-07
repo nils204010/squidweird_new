@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine.Serialization;
 
 public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
 {
@@ -8,6 +9,17 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
     public int segmentsPerStrand = 8;
     public float segmentLength = 0.2f;
     public GameObject segmentPrefab;
+    
+    [Header("Visual Debug")]
+    [SerializeField] private float maxStretchForColor = 1f;
+    [SerializeField] private float outlineBaseScale = 2f;  
+    [SerializeField] private Color outlineColor = Color.yellow;
+    [SerializeField] private Color lowForceColor = Color.green;
+    [SerializeField] private Color highForceColor = Color.red;
+    [SerializeField] private float glowPulseSpeed = 4f;       
+    [SerializeField] private float glowScaleAmplitude = 0.08f; 
+    [SerializeField] private float glowIntensity = 0.5f;      
+
 
     [Header("Player Settings")]
     public float playerRadius = 0.5f;
@@ -69,8 +81,8 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
     {
         foreach (var strand in strands)
         {
-            UpdateStrandBase(strand);      // Sicherstellen, dass Basis verbunden ist
-            UpdateShooting(strand);        // Bewegung der letzten Segmente beim Schießen
+            UpdateStrandBase(strand);      
+            UpdateShooting(strand);        
         }
     }
 
@@ -158,7 +170,7 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
             rb.mass = 0.1f;
             seg.rigidbody = rb;
 
-            // Erstes Segment verbindet sich mit dem Spieler (nicht kinematic!)
+            
             if (i == 0)
             {
                 seg.gameObject.transform.position = (Vector2)transform.position + firstSegmentOffset;
@@ -213,10 +225,10 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
 {
     if (strand.segments.Count == 0) return;
 
-    // Letztes Segment vor dem Anker
+    
     BeardSegment last = GetLastSegment(strand);
 
-    // Neues Segment am Ende der Kette spawn
+    
     BeardSegment newSeg = new BeardSegment();
     Vector2 spawnPos = (Vector2)last.gameObject.transform.position;
     newSeg.gameObject = Instantiate(segmentPrefab, spawnPos, Quaternion.identity, transform);
@@ -227,7 +239,7 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
     rb.mass = 0.1f;
     newSeg.rigidbody = rb;
 
-    // Alte Verbindung zum Anchor trennen (falls vorhanden)
+    
     if (strand.isAttached && strand.targetAnchor != null)
     {
         SpringJoint2D[] oldJoints = last.gameObject.GetComponents<SpringJoint2D>();
@@ -391,6 +403,80 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
     }
 
     #endregion
+    
+    #region Visual Debug
+    
+    void LateUpdate()
+{
+    UpdateStrandColors();
+}
+
+void UpdateStrandColors()
+{
+    foreach (var strand in strands)
+    {
+        bool isActive = (strand == activeStrand);
+
+        foreach (var seg in strand.segments)
+        {
+            if (seg == null || seg.gameObject == null) continue;
+            SpriteRenderer sr = seg.gameObject.GetComponent<SpriteRenderer>();
+            if (sr == null) continue;
+
+            
+            float t = 0f; 
+            SpringJoint2D sj = seg.gameObject.GetComponent<SpringJoint2D>();
+            if (sj != null && sj.connectedBody != null)
+            {
+                float currentDist = Vector2.Distance(seg.rigidbody.position, sj.connectedBody.position);
+                float stretch = Mathf.Abs(currentDist - sj.distance);
+                t = Mathf.Clamp01(stretch / maxStretchForColor);
+            }
+
+            
+            Color baseColor = Color.Lerp(lowForceColor, highForceColor, t);
+            sr.color = baseColor;
+
+            
+            Transform outlineChild = seg.gameObject.transform.Find("Outline");
+            if (isActive)
+            {
+                SpriteRenderer outlineSr;
+
+                if (outlineChild == null)
+                {
+                    GameObject outline = new GameObject("Outline");
+                    outline.transform.SetParent(seg.gameObject.transform);
+                    outline.transform.localPosition = Vector3.zero;
+                    outline.transform.localRotation = Quaternion.identity;
+
+                    outlineSr = outline.AddComponent<SpriteRenderer>();
+                    outlineSr.sprite = sr.sprite;
+                    outlineSr.sortingOrder = sr.sortingOrder - 1; 
+                }
+                else
+                {
+                    outlineSr = outlineChild.GetComponent<SpriteRenderer>();
+                }
+
+                
+                float pulse = Mathf.Sin(Time.time * glowPulseSpeed) * 0.5f + 0.5f; 
+                float dynamicScale = outlineBaseScale + glowScaleAmplitude * t * pulse;
+
+                outlineSr.color = Color.Lerp(Color.clear, outlineColor, glowIntensity + t * (0.5f + 0.5f * pulse));
+                outlineSr.transform.localScale = Vector3.one * dynamicScale;
+            }
+            else
+            {
+                
+                if (outlineChild != null)
+                    Destroy(outlineChild.gameObject);
+            }
+        }
+    }
+}
+
+#endregion
 }
 
 [System.Serializable]
