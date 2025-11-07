@@ -134,7 +134,13 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
         {
             RemoveSegmentFromStrand(activeStrand);
         }
+        
+        if (Input.GetKeyDown(KeyCode.Space))
+        {
+            DetachAllStrands();
+        }
     }
+    
 
     #endregion
 
@@ -400,6 +406,30 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
 
         activeStrand.isAttached = false;
         activeStrand.targetAnchor = null;
+    }
+    
+    void DetachAllStrands()
+    {
+        foreach (var strand in strands)
+        {
+            if (!strand.isAttached || strand.targetAnchor == null) continue;
+
+            BeardSegment last = GetLastSegment(strand);
+            if (last != null)
+            {
+                SpringJoint2D[] joints = last.gameObject.GetComponents<SpringJoint2D>();
+                foreach (var sj in joints)
+                {
+                    if (sj.connectedBody != null && sj.connectedBody.transform == strand.targetAnchor)
+                    {
+                        Destroy(sj);
+                    }
+                }
+            }
+
+            strand.isAttached = false;
+            strand.targetAnchor = null;
+        }
     }
 
     #endregion
