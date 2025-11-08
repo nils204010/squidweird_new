@@ -19,7 +19,7 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
     [SerializeField] private float glowPulseSpeed = 4f;       
     [SerializeField] private float glowScaleAmplitude = 0.08f; 
     [SerializeField] private float glowIntensity = 0.5f;      
-
+    [SerializeField] private Color overForceColor = Color.magenta; // Signalfarbe
 
     [Header("Player Settings")]
     public float playerRadius = 0.5f;
@@ -30,6 +30,12 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
     public float gravityScale = 1f;
     public float springFrequency = 5f;
     public float springDamping = 0.8f;
+    
+    [Header("Force Break Settings")]
+    public float breakForceThreshold = 10f;  // Kraft, ab der gezählt wird
+    public float breakTimeThreshold = 2f;    // Sekunden, die Kraft über dem Limit sein muss
+
+    private Dictionary<BeardStrand, float> overForceTimers = new Dictionary<BeardStrand, float>();
 
     [Header("Grapple Settings")]
     public LayerMask anchorLayer;
@@ -84,6 +90,8 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
             UpdateStrandBase(strand);      
             UpdateShooting(strand);        
         }
+
+        CheckForceBreaks();
     }
 
     #endregion
@@ -140,7 +148,6 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
             DetachAllStrands();
         }
     }
-    
 
     #endregion
 
@@ -176,7 +183,6 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
             rb.mass = 0.1f;
             seg.rigidbody = rb;
 
-            
             if (i == 0)
             {
                 seg.gameObject.transform.position = (Vector2)transform.position + firstSegmentOffset;
@@ -190,7 +196,6 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
             }
             else
             {
-                // Verbindung zum vorherigen Segment
                 SpringJoint2D sj = seg.gameObject.AddComponent<SpringJoint2D>();
                 sj.connectedBody = previous.rigidbody;
                 sj.autoConfigureDistance = false;
@@ -228,72 +233,60 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
     }
 
     void AddSegmentToStrand(BeardStrand strand)
-{
-    if (strand.segments.Count == 0) return;
-
-    
-    BeardSegment last = GetLastSegment(strand);
-
-    
-    BeardSegment newSeg = new BeardSegment();
-    Vector2 spawnPos = (Vector2)last.gameObject.transform.position;
-    newSeg.gameObject = Instantiate(segmentPrefab, spawnPos, Quaternion.identity, transform);
-
-    Rigidbody2D rb = newSeg.gameObject.GetComponent<Rigidbody2D>();
-    if (rb == null) rb = newSeg.gameObject.AddComponent<Rigidbody2D>();
-    rb.gravityScale = gravityScale;
-    rb.mass = 0.1f;
-    newSeg.rigidbody = rb;
-
-    
-    if (strand.isAttached && strand.targetAnchor != null)
     {
-        SpringJoint2D[] oldJoints = last.gameObject.GetComponents<SpringJoint2D>();
-        foreach (var sj in oldJoints)
-        {
-            if (sj.connectedBody != null && sj.connectedBody.transform == strand.targetAnchor)
-                Destroy(sj);
-        }
-    }
+        if (strand.segments.Count == 0) return;
 
-    // Verbinde altes letztes Segment mit neuem Segment
-    SpringJoint2D jointToNew = last.gameObject.AddComponent<SpringJoint2D>();
-    jointToNew.connectedBody = rb;
-    jointToNew.autoConfigureDistance = false;
-    jointToNew.distance = segmentLength;
-    jointToNew.dampingRatio = springDamping;
-    jointToNew.frequency = springFrequency;
+        BeardSegment last = GetLastSegment(strand);
 
-    // Falls Strang attached, verbinde neues Segment mit dem Anchor
-    if (strand.isAttached && strand.targetAnchor != null)
-    {
-        Rigidbody2D anchorRb = strand.targetAnchor.GetComponent<Rigidbody2D>();
-        if (anchorRb == null)
+        BeardSegment newSeg = new BeardSegment();
+        Vector2 spawnPos = (Vector2)last.gameObject.transform.position;
+        newSeg.gameObject = Instantiate(segmentPrefab, spawnPos, Quaternion.identity, transform);
+
+        Rigidbody2D rb = newSeg.gameObject.GetComponent<Rigidbody2D>();
+        if (rb == null) rb = newSeg.gameObject.AddComponent<Rigidbody2D>();
+        rb.gravityScale = gravityScale;
+        rb.mass = 0.1f;
+        newSeg.rigidbody = rb;
+
+        if (strand.isAttached && strand.targetAnchor != null)
         {
-            anchorRb = strand.targetAnchor.gameObject.AddComponent<Rigidbody2D>();
-            anchorRb.bodyType = RigidbodyType2D.Static;
+            SpringJoint2D[] oldJoints = last.gameObject.GetComponents<SpringJoint2D>();
+            foreach (var sj in oldJoints)
+            {
+                if (sj.connectedBody != null && sj.connectedBody.transform == strand.targetAnchor)
+                    Destroy(sj);
+            }
         }
 
-        SpringJoint2D jointToAnchor = newSeg.gameObject.AddComponent<SpringJoint2D>();
-        jointToAnchor.connectedBody = anchorRb;
-        jointToAnchor.autoConfigureDistance = false;
-        jointToAnchor.distance = 0f;
-        jointToAnchor.dampingRatio = springDamping;
-        jointToAnchor.frequency = springFrequency;
+        SpringJoint2D jointToNew = last.gameObject.AddComponent<SpringJoint2D>();
+        jointToNew.connectedBody = rb;
+        jointToNew.autoConfigureDistance = false;
+        jointToNew.distance = segmentLength;
+        jointToNew.dampingRatio = springDamping;
+        jointToNew.frequency = springFrequency;
+
+        if (strand.isAttached && strand.targetAnchor != null)
+        {
+            Rigidbody2D anchorRb = strand.targetAnchor.GetComponent<Rigidbody2D>();
+            if (anchorRb == null)
+            {
+                anchorRb = strand.targetAnchor.gameObject.AddComponent<Rigidbody2D>();
+                anchorRb.bodyType = RigidbodyType2D.Static;
+            }
+
+            SpringJoint2D jointToAnchor = newSeg.gameObject.AddComponent<SpringJoint2D>();
+            jointToAnchor.connectedBody = anchorRb;
+            jointToAnchor.autoConfigureDistance = false;
+            jointToAnchor.distance = 0f;
+            jointToAnchor.dampingRatio = springDamping;
+            jointToAnchor.frequency = springFrequency;
+        }
+
+        strand.segments.Add(newSeg);
+
+        if (strand == activeStrand)
+            HighlightStrand(strand, true);
     }
-
-    // Neues Segment ans Ende der Segmentliste
-    strand.segments.Add(newSeg);
-
-    if (strand == activeStrand)
-        HighlightStrand(strand, true);
-}
-
-
-
-
-
-
 
     void RemoveSegmentFromStrand(BeardStrand strand)
     {
@@ -321,8 +314,6 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
 
     void UpdateStrandBase(BeardStrand strand)
     {
-        // Nichts erzwingen – Verbindung zum Spieler über Joint reicht völlig aus.
-        // Nur prüfen, ob Joint noch existiert:
         if (strand.segments.Count == 0) return;
         BeardSegment first = strand.segments[0];
         if (first == null || playerRb == null) return;
@@ -433,80 +424,212 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
     }
 
     #endregion
-    
+
     #region Visual Debug
     
     void LateUpdate()
-{
-    UpdateStrandColors();
-}
-
-void UpdateStrandColors()
-{
-    foreach (var strand in strands)
     {
-        bool isActive = (strand == activeStrand);
+        UpdateStrandColors();
+    }
+
+    void UpdateStrandColors()
+    {
+        foreach (var strand in strands)
+        {
+            bool isActive = (strand == activeStrand);
+            List<float> segmentForces = GetSpringForces(strand);
+
+            for (int i = 0; i < strand.segments.Count; i++)
+            {
+                var seg = strand.segments[i];
+                if (seg == null || seg.gameObject == null) continue;
+                SpriteRenderer sr = seg.gameObject.GetComponent<SpriteRenderer>();
+                if (sr == null) continue;
+
+                // Signalfarbe bei übermäßiger Kraft
+                if (strand.isOverForceLimit)
+                {
+                    sr.color = overForceColor;
+                }
+                else
+                {
+                    float t = Mathf.Clamp01(segmentForces[i] / maxStretchForColor);
+                    sr.color = Color.Lerp(lowForceColor, highForceColor, t);
+                }
+
+                Transform outlineChild = seg.gameObject.transform.Find("Outline");
+                if (isActive)
+                {
+                    SpriteRenderer outlineSr;
+
+                    if (outlineChild == null)
+                    {
+                        GameObject outline = new GameObject("Outline");
+                        outline.transform.SetParent(seg.gameObject.transform);
+                        outline.transform.localPosition = Vector3.zero;
+                        outline.transform.localRotation = Quaternion.identity;
+
+                        outlineSr = outline.AddComponent<SpriteRenderer>();
+                        outlineSr.sprite = sr.sprite;
+                        outlineSr.sortingOrder = sr.sortingOrder - 1; 
+                    }
+                    else
+                    {
+                        outlineSr = outlineChild.GetComponent<SpriteRenderer>();
+                    }
+
+                    float pulse = Mathf.Sin(Time.time * glowPulseSpeed) * 0.5f + 0.5f;
+                    float dynamicScale = outlineBaseScale + glowScaleAmplitude * (strand.isOverForceLimit ? 1f : 0f) * pulse;
+
+                    outlineSr.color = Color.Lerp(Color.clear, outlineColor, glowIntensity + (strand.isOverForceLimit ? 1f : 0f) * (0.5f + 0.5f * pulse));
+                    outlineSr.transform.localScale = Vector3.one * dynamicScale;
+                }
+                else
+                {
+                    if (outlineChild != null)
+                        Destroy(outlineChild.gameObject);
+                }
+            }
+        }
+    }
+
+    #endregion
+
+    #region Force Calculation
+
+    public List<float> GetSpringForces(BeardStrand strand)
+    {
+        List<float> forces = new List<float>();
 
         foreach (var seg in strand.segments)
         {
             if (seg == null || seg.gameObject == null) continue;
-            SpriteRenderer sr = seg.gameObject.GetComponent<SpriteRenderer>();
-            if (sr == null) continue;
 
-            
-            float t = 0f; 
-            SpringJoint2D sj = seg.gameObject.GetComponent<SpringJoint2D>();
-            if (sj != null && sj.connectedBody != null)
+            SpringJoint2D[] joints = seg.gameObject.GetComponents<SpringJoint2D>();
+            float maxForce = 0f;
+
+            foreach (var sj in joints)
             {
+                if (sj.connectedBody == null) continue;
+
                 float currentDist = Vector2.Distance(seg.rigidbody.position, sj.connectedBody.position);
                 float stretch = Mathf.Abs(currentDist - sj.distance);
-                t = Mathf.Clamp01(stretch / maxStretchForColor);
+                float k = sj.frequency * 50f; 
+                float force = k * stretch;
+
+                if (force > maxForce) maxForce = force;
             }
 
-            
-            Color baseColor = Color.Lerp(lowForceColor, highForceColor, t);
-            sr.color = baseColor;
+            forces.Add(maxForce);
+        }
 
-            
-            Transform outlineChild = seg.gameObject.transform.Find("Outline");
-            if (isActive)
+        return forces;
+    }
+
+    #endregion
+
+    #region Force Break Logic
+
+    void CheckForceBreaks()
+    {
+        foreach (var strand in strands)
+        {
+            List<float> forces = GetSpringForces(strand);
+            float maxForce = 0f;
+            foreach (var f in forces)
+                if (f > maxForce) maxForce = f;
+
+            if (!overForceTimers.ContainsKey(strand))
+                overForceTimers[strand] = 0f;
+
+            if (maxForce > breakForceThreshold)
             {
-                SpriteRenderer outlineSr;
-
-                if (outlineChild == null)
-                {
-                    GameObject outline = new GameObject("Outline");
-                    outline.transform.SetParent(seg.gameObject.transform);
-                    outline.transform.localPosition = Vector3.zero;
-                    outline.transform.localRotation = Quaternion.identity;
-
-                    outlineSr = outline.AddComponent<SpriteRenderer>();
-                    outlineSr.sprite = sr.sprite;
-                    outlineSr.sortingOrder = sr.sortingOrder - 1; 
-                }
-                else
-                {
-                    outlineSr = outlineChild.GetComponent<SpriteRenderer>();
-                }
-
-                
-                float pulse = Mathf.Sin(Time.time * glowPulseSpeed) * 0.5f + 0.5f; 
-                float dynamicScale = outlineBaseScale + glowScaleAmplitude * t * pulse;
-
-                outlineSr.color = Color.Lerp(Color.clear, outlineColor, glowIntensity + t * (0.5f + 0.5f * pulse));
-                outlineSr.transform.localScale = Vector3.one * dynamicScale;
+                overForceTimers[strand] += Time.fixedDeltaTime;
+                strand.isOverForceLimit = true;
             }
             else
             {
-                
-                if (outlineChild != null)
-                    Destroy(outlineChild.gameObject);
+                overForceTimers[strand] = 0f;
+                strand.isOverForceLimit = false;
+            }
+
+            if (overForceTimers[strand] >= breakTimeThreshold)
+            {
+                BreakStrand(strand);
+                overForceTimers[strand] = 0f;
             }
         }
     }
-}
 
-#endregion
+    void BreakStrand(BeardStrand strand)
+    {
+        if (strand.segments.Count == 0) return;
+
+        List<float> forces = GetSpringForces(strand);
+
+        int breakIndex = -1;
+        // Prüfe nur ab Segment 2 (Index 2), damit die ersten zwei Segmente nie brechen
+        for (int i = 2; i < forces.Count; i++)
+        {
+            if (forces[i] > breakForceThreshold)
+            {
+                breakIndex = i;
+                break;
+            }
+        }
+
+        if (breakIndex == -1)
+        {
+            Debug.Log("Kein Segment über der Break-Kraft gefunden.");
+            return;
+        }
+
+        Debug.Log($"Strang {strands.IndexOf(strand)} reißt am Joint des Segments {breakIndex} mit Kraft {forces[breakIndex]}");
+
+        BeardSegment breakingSegment = strand.segments[breakIndex];
+        BeardSegment previousSegment = breakingSegment.previous;
+
+        if (previousSegment != null)
+        {
+            SpringJoint2D[] joints = breakingSegment.gameObject.GetComponents<SpringJoint2D>();
+            foreach (var sj in joints)
+            {
+                if (sj.connectedBody == previousSegment.rigidbody)
+                {
+                    Destroy(sj);
+                    break;
+                }
+            }
+        }
+
+        List<BeardSegment> brokenPart = strand.segments.GetRange(breakIndex, strand.segments.Count - breakIndex);
+        strand.segments.RemoveRange(breakIndex, strand.segments.Count - breakIndex);
+
+        strand.isAttached = false;
+        strand.targetAnchor = null;
+
+        if (strand.segments.Count > 0)
+        {
+            BeardSegment last = GetLastSegment(strand);
+            SpringJoint2D[] joints = last.gameObject.GetComponents<SpringJoint2D>();
+            foreach (var sj in joints)
+            {
+                if (sj.connectedBody == playerRb)
+                    Destroy(sj);
+            }
+        }
+
+        foreach (var seg in brokenPart)
+        {
+            if (seg == null || seg.gameObject == null) continue;
+            seg.gameObject.transform.parent = null;
+        }
+
+        Debug.Log($"Abgetrenntes Teil hat {brokenPart.Count} Segmente und ist physikalisch weiterhin verbunden.");
+    }
+
+
+    #endregion
 }
 
 [System.Serializable]
@@ -516,6 +639,7 @@ public class BeardStrand
     public bool isAttached = false;
     public bool isShooting = false;
     public Transform targetAnchor;
+    public bool isOverForceLimit = false; // neu: für Signalfarbe
 }
 
 [System.Serializable]
