@@ -49,6 +49,13 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
     [Header ("Q-Hinweis UI")]
     public GameObject qHintText;
 
+    [Header ("Q Feature")]
+    public GameObject platformPrefab;
+
+    [Header ("Q Feature Settings")]
+    public float maxExtraLengthFactor = 1.1f;  
+    public int requiredAttachedStrands = 2;
+
     #region Unity Methods
 
     void Start()
@@ -102,19 +109,10 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
     void UpdateQHint()
     {
         if (qHintText == null) return;
+
         var attached = strands.Where(s => s.isAttached && s.targetAnchor != null).ToList();
-        bool showHint = false;
 
-        if (attached.Count == 2)
-        {
-            BeardStrand s1 = attached[0];
-            BeardStrand s2 = attached[1];
-
-            if (StrandsAreShort(s1, s2))
-            {
-                showHint = true;
-            }
-        }
+        bool showHint = AreStrandsValidForQ(attached);
 
         qHintText.SetActive(showHint);
     }
@@ -322,27 +320,36 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
         Transform a2 = s2.targetAnchor;
 
         // both strands have to be as short as possible
-        if (!StrandsAreShort(s1, s2)) return;
+        if (!AreStrandsValidForQ(attached)) return;
 
         // Detach both strands
         DetachStrandForQFeature(s1);
         DetachStrandForQFeature(s2);
         
         // Create fixed connection between anchors
-        CreateAnchorConnection(a1, a2);
+        CreateQPlatform(a1.position, a2.position);
     }
 
-    bool StrandsAreShort(BeardStrand s1, BeardStrand s2)
+    bool AreStrandsValidForQ(List<BeardStrand> attachedStrands)
     {
-        float len1 = StrandCurrentLength(s1);
-        float len2 = StrandCurrentLength(s2);
+        if (attachedStrands.Count != requiredAttachedStrands) return false;
 
-        float dist1 = Vector2.Distance(playerRb.position, s1.targetAnchor.position);
-        float dist2 = Vector2.Distance(playerRb.position, s2.targetAnchor.position);
+        for (int i = 0; i < attachedStrands.Count; i++)
+        {
+            BeardStrand s = attachedStrands[i];
+            float currentLength = StrandCurrentLength(s);
+            float directDistance = Vector2.Distance(playerRb.position, s.targetAnchor.position);
 
-        // strand lengths must be close to direct distance
-        return (len1 < dist1 * 2f && len2 < dist2 * 2f);
+            if (currentLength > directDistance * maxExtraLengthFactor)
+                return false; 
+        }
+
+        if (attachedStrands[0].targetAnchor == attachedStrands[1].targetAnchor)
+            return false;
+
+        return true;
     }
+
 
     float StrandCurrentLength(BeardStrand s)
     {
@@ -355,32 +362,28 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
         return sum;
     }
 
-    void CreateAnchorConnection(Transform a, Transform b)
+    void CreateQPlatform(Vector2 posA, Vector2 posB)
     {
-        // Make sure both have Rigidbody2D
-        Rigidbody2D rbA = a.GetComponent<Rigidbody2D>();
-        Rigidbody2D rbB = b.GetComponent<Rigidbody2D>();
+        if (platformPrefab == null) return;
 
-        if (rbA == null)
+        Vector2 center = (posA + posB) / 2f;
+        Vector2 dir = posB - posA;
+        float length = dir.magnitude;
+
+        GameObject platform = Instantiate(platformPrefab, center, Quaternion.identity);
+
+        SpriteRenderer sr = platform.GetComponent<SpriteRenderer>();
+        if (sr != null)
         {
-            rbA = a.gameObject.AddComponent<Rigidbody2D>();
-            rbA.bodyType = RigidbodyType2D.Static;
-        }
-        if (rbB == null)
-        {
-            rbB = b.gameObject.AddComponent<Rigidbody2D>();
-            rbB.bodyType = RigidbodyType2D.Static;
+            platform.transform.localScale = new Vector3(length, sr.transform.localScale.y, 1f);
         }
 
-        // Include a DistanceJoint2D
-        DistanceJoint2D rope = a.gameObject.AddComponent<DistanceJoint2D>();
-        rope.connectedBody = rbB;
-        rope.autoConfigureDistance = false;
-        rope.distance = Vector2.Distance(a.position, b.position);
-        rope.enableCollision = false;
+        float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+        platform.transform.rotation = Quaternion.Euler(0, 0, angle);
 
-        Debug.Log("Permanent anchor connection created between A and B");
+        Debug.Log("Q-Plattform erstellt zwischen den Ankerpunkten");
     }
+
 
     #endregion
 
