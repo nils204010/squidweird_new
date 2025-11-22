@@ -127,9 +127,34 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
     {
         if (activeStrand == null) return;
 
-        if (Input.GetKeyDown(KeyCode.W)) AddSegmentToStrand(activeStrand);
-        if (Input.GetKeyDown(KeyCode.S)) RemoveSegmentFromStrand(activeStrand);
+        HandleKey(KeyCode.W, ref wTimer, () => AddSegmentToStrand(activeStrand));
+        HandleKey(KeyCode.S, ref sTimer, () => RemoveSegmentFromStrand(activeStrand));
+        //if (Input.GetKeyDown(KeyCode.W)) AddSegmentToStrand(activeStrand);
+        //if (Input.GetKeyDown(KeyCode.S)) RemoveSegmentFromStrand(activeStrand);
         if (Input.GetKeyDown(KeyCode.Space)) DetachAllStrands();
+    }
+
+    float wTimer = 0f;
+    float sTimer = 0f;
+
+    void HandleKey(KeyCode key, ref float timer, System.Action action)
+    {
+        float repeatDelay = 0.3f;   
+        float repeatRate  = 0.1f;
+        
+        if (Input.GetKeyDown(key))
+        {
+            action();
+            timer = Time.time + repeatDelay;  
+        }
+        else if (Input.GetKey(key))
+        {
+            if (Time.time >= timer)
+            {
+                action();
+                timer = Time.time + repeatRate;  
+            }
+        }
     }
 
     #endregion
