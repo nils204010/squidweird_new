@@ -56,6 +56,14 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
     public float maxExtraLengthFactor = 1.1f;  
     public int requiredAttachedStrands = 2;
 
+    [Header("Q Feature Boost Settings")]
+    public float qBoostUpward = 6f;
+    public float qBoostForward = 2f;
+
+    [Header("Q Feature Delay Settings")]
+    [Tooltip("Sekunden bis der Collider der erzeugten Plattform aktiviert wird")]
+    public float qPlatformColliderDelay = 0.1f;
+
     #region Unity Methods
 
     void Start()
@@ -327,7 +335,7 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
         DetachStrandForQFeature(s2);
         
         // Create fixed connection between anchors
-        CreateQPlatform(a1.position, a2.position);
+        StartCoroutine(CreateQPlatformDelayed(a1.position, a2.position));
     }
 
     bool AreStrandsValidForQ(List<BeardStrand> attachedStrands)
@@ -364,7 +372,12 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
 
     void CreateQPlatform(Vector2 posA, Vector2 posB)
     {
-        if (platformPrefab == null) return;
+        StartCoroutine(CreateQPlatformDelayed(posA, posB));
+    }
+
+    GameObject CreateQPlatformInternal(Vector2 posA, Vector2 posB)
+    {
+        if (platformPrefab == null) return null;
 
         Vector2 center = (posA + posB) / 2f;
         Vector2 dir = posB - posA;
@@ -375,14 +388,52 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
         SpriteRenderer sr = platform.GetComponent<SpriteRenderer>();
         if (sr != null)
         {
-            platform.transform.localScale = new Vector3(length, sr.transform.localScale.y, 1f);
+            Vector3 localScale = platform.transform.localScale;
+            platform.transform.localScale = new Vector3(length, localScale.y, localScale.z);
         }
 
         float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-        platform.transform.rotation = Quaternion.Euler(0, 0, angle);
+        platform.transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
         Debug.Log("Q-Plattform erstellt zwischen den Ankerpunkten");
+
+        return platform;
     }
+
+    void ApplyQBoost(Vector2 posA, Vector2 posB)
+    {
+        if (playerRb == null) return;
+
+        Vector2 dir = (posB - posA).normalized;
+        Vector2 boost = Vector2.up * qBoostUpward + dir * qBoostForward;
+
+        Vector2 center = (posA + posB) / 2f;
+        bool playerBelowPlatform = playerRb.position.y + 0.1f < center.y;
+
+        if (!playerBelowPlatform)
+        {
+            return;
+        }
+
+        playerRb.linearVelocity = new Vector2(playerRb.linearVelocity.x, 0f);
+        playerRb.AddForce(boost, ForceMode2D.Impulse);
+    }
+
+    IEnumerator CreateQPlatformDelayed(Vector2 posA, Vector2 posB)
+    {
+        GameObject platform = CreateQPlatformInternal(posA, posB);
+        if (platform == null) yield break;
+
+        Collider2D col = platform.GetComponent<Collider2D>();
+        if (col != null) col.enabled = false;
+
+        ApplyQBoost(posA, posB);
+
+        yield return new WaitForSeconds(qPlatformColliderDelay);
+
+        if (col != null) col.enabled = true;
+    }
+
 
 
     #endregion
