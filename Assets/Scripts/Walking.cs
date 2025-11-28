@@ -2,7 +2,9 @@ using UnityEngine;
 
 public class Walking : MonoBehaviour
 {
-    public float moveSpeed = 5f;
+    public float moveForce = 60f;          // Beschleunigung
+    public float maxMoveSpeed = 6f;        // Max. Geschwindigkeit
+    public float brakeForce = 80f;         // Wie stark der Spieler abbremst
     public float jumpForce = 7f;
 
     public Rigidbody2D rb;
@@ -15,24 +17,36 @@ public class Walking : MonoBehaviour
 
     void Update()
     {
-        // Bewegung links/rechts
         float move = Input.GetAxisRaw("Horizontal");
-        rb.linearVelocity = new Vector2(move * moveSpeed, rb.linearVelocity.y);
+        float vx = rb.linearVelocity.x;
 
-        // Springen
+        // --- Bewegung am Boden ---
+        if (isGrounded)
+        {
+            // Beschleunigen
+            if (move != 0)
+            {
+                if (Mathf.Abs(vx) < maxMoveSpeed)
+                    rb.AddForce(new Vector2(move * moveForce, 0), ForceMode2D.Force);
+            }
+            else
+            {
+                // Schnelles Abbremsen
+                if (Mathf.Abs(vx) > 0.1f)
+                    rb.AddForce(new Vector2(-Mathf.Sign(vx) * brakeForce, 0), ForceMode2D.Force);
+            }
+        }
+
+        // --- Springen ---
         if (Input.GetKeyDown(KeyCode.Space) && isGrounded)
         {
-            rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
+            rb.AddForce(new Vector2(0, jumpForce), ForceMode2D.Impulse);
         }
     }
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
-        // Bodencheck – simpel, aber funktioniert
-        if (collision.contacts[0].normal.y > 0.5f)
-        {
-            isGrounded = true;
-        }
+        isGrounded = true;
     }
 
     private void OnCollisionExit2D(Collision2D collision)
