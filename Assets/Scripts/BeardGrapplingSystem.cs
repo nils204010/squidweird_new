@@ -1,5 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
+using System.Linq;
+using System.Collections;
 
 public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
 {
@@ -44,6 +46,24 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
     private BeardStrand activeStrand = null;
     private Rigidbody2D playerRb;
 
+    [Header ("Q-Hinweis UI")]
+    public GameObject qHintText;
+
+    [Header ("Q Feature")]
+    public GameObject platformPrefab;
+
+    [Header ("Q Feature Settings")]
+    public float maxExtraLengthFactor = 1.1f;  
+    public int requiredAttachedStrands = 2;
+
+    [Header("Q Feature Boost Settings")]
+    public float qBoostUpward = 6f;
+    public float qBoostForward = 2f;
+
+    [Header("Q Feature Delay Settings")]
+    [Tooltip("Sekunden bis der Collider der erzeugten Plattform aktiviert wird")]
+    public float qPlatformColliderDelay = 0.1f;
+
     #region Unity Methods
 
     void Start()
@@ -75,6 +95,7 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
         HandleMouseInput();
         HandleMouseWheel();
         HandleKeyboardInput();
+        UpdateQHint();
     }
 
     void FixedUpdate()
@@ -91,6 +112,17 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
     void LateUpdate()
     {
         UpdateStrandColors();
+    }
+
+    void UpdateQHint()
+    {
+        if (qHintText == null) return;
+
+        var attached = strands.Where(s => s.isAttached && s.targetAnchor != null).ToList();
+
+        bool showHint = AreStrandsValidForQ(attached);
+
+        qHintText.SetActive(showHint);
     }
 
     #endregion
@@ -132,6 +164,7 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
         //if (Input.GetKeyDown(KeyCode.W)) AddSegmentToStrand(activeStrand);
         //if (Input.GetKeyDown(KeyCode.S)) RemoveSegmentFromStrand(activeStrand);
         if (Input.GetKeyDown(KeyCode.E)) DetachAllStrands();
+        if (Input.GetKeyDown(KeyCode.Q)) HandleStrandShortCut();
     }
 
     float wTimer = 0f;
@@ -303,6 +336,131 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
         if (strand == activeStrand) HighlightStrand(strand, true);
     }
 
+    void HandleStrandShortCut() 
+    {
+        if (!Input.GetKeyDown(KeyCode.Q)) return;
+
+        // gather all strands that are attached
+        var attached = strands.Where(s => s.isAttached && s.targetAnchor != null).ToList();
+
+        // Have to be exactly 2
+        if (attached.Count != 2) return;
+
+        BeardStrand s1 = attached[0];
+        BeardStrand s2 = attached[1];
+
+        Transform a1 = s1.targetAnchor;
+        Transform a2 = s2.targetAnchor;
+
+        // both strands have to be as short as possible
+        if (!AreStrandsValidForQ(attached)) return;
+
+        // Detach both strands
+        DetachStrandForQFeature(s1);
+        DetachStrandForQFeature(s2);
+        
+        // Create fixed connection between anchors
+        StartCoroutine(CreateQPlatformDelayed(a1.position, a2.position));
+    }
+
+    bool AreStrandsValidForQ(List<BeardStrand> attachedStrands)
+    {
+        if (attachedStrands.Count != requiredAttachedStrands) return false;
+
+        for (int i = 0; i < attachedStrands.Count; i++)
+        {
+            BeardStrand s = attachedStrands[i];
+            float currentLength = StrandCurrentLength(s);
+            float directDistance = Vector2.Distance(playerRb.position, s.targetAnchor.position);
+
+            if (currentLength > directDistance * maxExtraLengthFactor)
+                return false; 
+        }
+
+        if (attachedStrands[0].targetAnchor == attachedStrands[1].targetAnchor)
+            return false;
+
+        return true;
+    }
+
+
+    float StrandCurrentLength(BeardStrand s)
+    {
+        float sum = 0f;
+        for (int i = 1; i < s.segments.Count; i++)
+            sum += Vector2.Distance(
+                s.segments[i - 1].rigidbody.position,
+                s.segments[i].rigidbody.position
+            );
+        return sum;
+    }
+
+    void CreateQPlatform(Vector2 posA, Vector2 posB)
+    {
+        StartCoroutine(CreateQPlatformDelayed(posA, posB));
+    }
+
+    GameObject CreateQPlatformInternal(Vector2 posA, Vector2 posB)
+    {
+        if (platformPrefab == null) return null;
+
+        Vector2 center = (posA + posB) / 2f;
+        Vector2 dir = posB - posA;
+        float length = dir.magnitude;
+
+        GameObject platform = Instantiate(platformPrefab, center, Quaternion.identity);
+
+        SpriteRenderer sr = platform.GetComponent<SpriteRenderer>();
+        if (sr != null)
+        {
+            Vector3 localScale = platform.transform.localScale;
+            platform.transform.localScale = new Vector3(length, localScale.y, localScale.z);
+        }
+
+        float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+        platform.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+
+        Debug.Log("Q-Plattform erstellt zwischen den Ankerpunkten");
+
+        return platform;
+    }
+
+    void ApplyQBoost(Vector2 posA, Vector2 posB)
+    {
+        if (playerRb == null) return;
+
+        Vector2 dir = (posB - posA).normalized;
+        Vector2 boost = Vector2.up * qBoostUpward + dir * qBoostForward;
+
+        Vector2 center = (posA + posB) / 2f;
+        bool playerBelowPlatform = playerRb.position.y + 0.1f < center.y;
+
+        if (!playerBelowPlatform)
+        {
+            return;
+        }
+
+        playerRb.linearVelocity = new Vector2(playerRb.linearVelocity.x, 0f);
+        playerRb.AddForce(boost, ForceMode2D.Impulse);
+    }
+
+    IEnumerator CreateQPlatformDelayed(Vector2 posA, Vector2 posB)
+    {
+        GameObject platform = CreateQPlatformInternal(posA, posB);
+        if (platform == null) yield break;
+
+        Collider2D col = platform.GetComponent<Collider2D>();
+        if (col != null) col.enabled = false;
+
+        ApplyQBoost(posA, posB);
+
+        yield return new WaitForSeconds(qPlatformColliderDelay);
+
+        if (col != null) col.enabled = true;
+    }
+
+
+
     #endregion
 
     #region Strand Physics
@@ -408,12 +566,57 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
         }
     }
 
+    void DetachStrand(BeardStrand s)
+    {
+        if (s == null || s.targetAnchor == null) return;
+
+        BeardSegment last = GetLastSegment(s);
+        if (last != null)
+        {
+            SpringJoint2D[] joints = last.gameObject.GetComponents<SpringJoint2D>();
+            foreach (var sj in joints)
+                if (sj.connectedBody != null && sj.connectedBody.transform == s.targetAnchor)
+                    Destroy(sj);
+        }
+
+        s.isAttached = false;
+        s.targetAnchor = null;
+    }
+
+    void DetachStrandForQFeature(BeardStrand s)
+    {
+        DetachStrand(s);
+        StartCoroutine(RetractStrandToMinimum(s));
+    }
+
+    IEnumerator RetractStrandToMinimum(BeardStrand s)
+    {
+        float retractSpeed = 5f;
+        float minDistance = 0.05f;
+
+        for (int i = 1; i < s.segments.Count; i++)
+        {
+            BeardSegment prev = s.segments[i - 1];
+            BeardSegment curr = s.segments[i];
+
+            while (Vector2.Distance(prev.rigidbody.position, curr.rigidbody.position) > minDistance)
+            {
+                curr.rigidbody.position = Vector2.Lerp(
+                    curr.rigidbody.position,
+                    prev.rigidbody.position,
+                    retractSpeed * Time.fixedDeltaTime
+                );
+                yield return null;
+            }
+        }
+    }
+
     #endregion
 
     #region Force & Break Logic
 
     // Returns a list of forces for all spring joints of a strand
-// Returns a list of forces for all spring joints of a strand
+    // Returns a list of forces for all spring joints of a strand
     public List<float> GetSpringForces(BeardStrand strand)
     {
         List<float> forces = new List<float>();
