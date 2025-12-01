@@ -17,6 +17,11 @@ public class ObjectMovement : MonoBehaviour
     public float circleRadius = 1f;
     public float circleSpeed = 1f;
 
+    [Header("Rotational Movement")]
+    public bool rotateObject = false;
+    public float rotationSpeed = 90f;     // degrees per second
+    public Vector3 rotationAxis = Vector3.forward;
+
     private Vector2 startPos;
 
     void Start()
@@ -40,6 +45,13 @@ public class ObjectMovement : MonoBehaviour
             newPos = startPos + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * circleRadius;
         }
 
+        // Apply movement
         transform.position = newPos;
+
+        // Apply rotation
+        if (rotateObject)
+        {
+            transform.Rotate(rotationAxis * rotationSpeed * Time.deltaTime);
+        }
     }
 }
