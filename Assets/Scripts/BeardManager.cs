@@ -13,22 +13,25 @@ public class BeardManager : MonoBehaviour
     public static float dampingRatio = 0.7f;
     public static float frequency = 5f;
     public int initActSeg = 3;
-    public float pullForce = 50f;
+    public float pullForce = 15f;
 
     [Header("Segment Settings")]
     public static Vector2 segmentSize = new Vector2(0.2f, 0.2f);
     public static Color segmentColor = Color.saddleBrown;
     public Color actStrandColor = Color.brown;
     public Color actSegColor = Color.red;
-    public static Color invisibleColor = new Color(1f, 1f, 1f, 0.01f);
+    public static Color invisibleColor = new Color(1f, 1f, 1f, 0.1f);
     public static float segmentMass = 1f;
     public static float segmentGravityScale = 1f;
-    public LayerMask beardLayer; 
+    public LayerMask beardLayer;
 
     [Header("Anchor Settings")]
     public LayerMask anchorLayer;
-
     public LayerMask transportBoxLayer;
+
+    [Header("Breaking Settings")]
+    public float maxStretch = 3f;
+    public float jointOverloadDuration = 2f;
 
     // ==============================
     // Private Fields
@@ -61,6 +64,15 @@ public class BeardManager : MonoBehaviour
         HandlePullForce();
         HandleDetachInput();
         HandleDetachAllInput();
+
+        // Joint-Breaking
+        foreach (var strand in strands)
+        {
+            for (int i = 2; i < strand.activeSegmentIndex - 1; i++)
+            {
+                strand.segments[i].UpdateJointForce(Time.deltaTime, segmentSpacing * maxStretch, jointOverloadDuration);
+            }
+        }
     }
 
     // ==============================
@@ -174,7 +186,6 @@ public class BeardManager : MonoBehaviour
                     Vector2 dir = (mousePos - prev.position).normalized;
                     seg.rb.position = prev.position + dir * segmentSpacing;
                     seg.rb.linearVelocity = Vector2.zero;
-
                 }
             }
         }
@@ -211,7 +222,7 @@ public class BeardManager : MonoBehaviour
                 newActive.AttachToAnchor(oldAnchor);
             }
         }
-        else if (Input.GetKeyDown(KeyCode.S) && strand.activeSegmentIndex > 0)
+        else if (Input.GetKeyDown(KeyCode.S) && strand.activeSegmentIndex > 1)
         {
             strand.segments[strand.activeSegmentIndex].HideSeg();
             strand.activeSegmentIndex--;
@@ -255,22 +266,17 @@ public class BeardManager : MonoBehaviour
             strands[activeStrandIndex].activeSegment.DetachFromAnchor();
         }
     }
-    
+
     private void HandleDetachAllInput()
     {
         if (Input.GetKeyDown(KeyCode.E))
         {
-            DetachAllAttachedSegments();
-        }
-    }
-    
-    private void DetachAllAttachedSegments()
-    {
-        foreach (var strand in strands)
-        {
-            foreach (var segment in strand.segments)
+            foreach (var strand in strands)
             {
-                segment.DetachFromAnchor();
+                foreach (var segment in strand.segments)
+                {
+                    segment.DetachFromAnchor();
+                }
             }
         }
     }
@@ -290,6 +296,8 @@ public class BeardManager : MonoBehaviour
         private SpringJoint2D joint;
         public GameObject attachedAnchor;
 
+        private float overloadTimer = 0f;
+
         public BeardSegment(Vector2 position, Rigidbody2D previous, int strandIndex, int segmentIndex,
             Sprite sprite, bool visible, LayerMask beardLayer)
         {
@@ -298,7 +306,6 @@ public class BeardManager : MonoBehaviour
             GameObject segObj = new GameObject($"BeardSegment_{strandIndex}_{segmentIndex}");
             segObj.transform.position = position;
 
-            // Layer setzen
             int layer = 0;
             int maskValue = beardLayer.value;
             while (maskValue > 1)
@@ -381,6 +388,41 @@ public class BeardManager : MonoBehaviour
             attachedAnchor = null;
             rb.bodyType = RigidbodyType2D.Dynamic;
         }
+
+        public void UpdateJointForce(float deltaTime, float maxDistance, float overloadDuration)
+        {
+            if (joint == null) return;
+
+            float currentDistance = Vector2.Distance(rb.position, connectedBody.position);
+
+            // Überlast-Timer
+            if (currentDistance > maxDistance)
+            {
+                overloadTimer += deltaTime;
+                if (overloadTimer >= overloadDuration)
+                {
+                    BreakJoint();
+                }
+            }
+            else
+            {
+                overloadTimer = 0f;
+            }
+
+            // Farbe visualisieren
+            //float t = Mathf.Clamp01(currentDistance / maxDistance); // 0 = normal, 1 = maximaler Abstand
+            //sr.color = Color.Lerp(Color.green, Color.red, t);
+        }
+
+
+
+        private void BreakJoint()
+        {
+            Debug.Log($"Joint zwischen {rb.name} und {connectedBody.name} bricht jetzt!");
+
+        }
+
+
     }
 
     // ==============================
