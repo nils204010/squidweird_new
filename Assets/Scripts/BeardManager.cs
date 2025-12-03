@@ -17,7 +17,7 @@ public class BeardManager : MonoBehaviour
     public static Color segmentColor = Color.saddleBrown;
     public Color actStrandColor = Color.brown;
     public Color actSegColor = Color.red;
-    public static Color invisibleColor = Color.clear;
+    public static Color invisibleColor = new Color(1f, 1f, 1f, 0.1f); //switch that to Color.clear if you want to hide these Segments
     public static float segmentMass = 1f;
     public static float segmentGravityScale = 1f;
 
