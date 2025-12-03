@@ -3,28 +3,43 @@ using UnityEngine;
 
 public class BeardManager : MonoBehaviour
 {
+    // ==============================
+    // Settings
+    // ==============================
     [Header("Settings")]
     public int StrandCount = 5;
-    public int segmentCountPerStrand = 10;
-    public static float segmentSpacing = 0.2f;
+    public int segmentCountPerStrand = 15;
+    public static float segmentSpacing = 0.3f;
     public static float dampingRatio = 0.7f;
     public static float frequency = 5f;
-    public int initActSeg = 0;
-    public float pullForce = 15f;
+    public int initActSeg = 3;
+    public float pullForce = 50f;
 
     [Header("Segment Settings")]
     public static Vector2 segmentSize = new Vector2(0.2f, 0.2f);
     public static Color segmentColor = Color.saddleBrown;
     public Color actStrandColor = Color.brown;
     public Color actSegColor = Color.red;
-    public static Color invisibleColor = new Color(1f, 1f, 1f, 0.1f); //switch that to Color.clear if you want to hide these Segments
+    public static Color invisibleColor = new Color(1f, 1f, 1f, 0.01f);
     public static float segmentMass = 1f;
     public static float segmentGravityScale = 1f;
+    public LayerMask beardLayer; 
 
+    [Header("Anchor Settings")]
+    public LayerMask anchorLayer;
+
+    public LayerMask transportBoxLayer;
+
+    // ==============================
+    // Private Fields
+    // ==============================
     private Strand[] strands;
     private Rigidbody2D playerRb;
     private int activeStrandIndex = 0;
 
+    // ==============================
+    // Unity Lifecycle
+    // ==============================
     private void Start()
     {
         playerRb = GetComponent<Rigidbody2D>();
@@ -44,8 +59,13 @@ public class BeardManager : MonoBehaviour
         HandleStrandSwitch();
         HandleSegmentSwitch();
         HandlePullForce();
+        HandleDetachInput();
+        HandleDetachAllInput();
     }
 
+    // ==============================
+    // Beard Generation
+    // ==============================
     private void GenerateBeard()
     {
         strands = new Strand[StrandCount];
@@ -70,7 +90,8 @@ public class BeardManager : MonoBehaviour
                     strandIndex: i,
                     segmentIndex: j,
                     sprite: circleSprite,
-                    visible: true
+                    visible: true,
+                    beardLayer: beardLayer
                 );
 
                 strand.segments[j] = segment;
@@ -78,9 +99,8 @@ public class BeardManager : MonoBehaviour
                 segment.HideSeg();
             }
 
+            // Set initial visible segments
             strand.segments[0].ShowSeg();
-            strand.activeSegmentIndex = 0;
-
             for (int t = 0; t < initActSeg; t++)
             {
                 strand.segments[t + 1].ShowSeg();
@@ -88,7 +108,6 @@ public class BeardManager : MonoBehaviour
             }
         }
     }
-
 
     private Sprite GenerateCircleSprite(int pixels = 32)
     {
@@ -110,6 +129,9 @@ public class BeardManager : MonoBehaviour
         return Sprite.Create(tex, new Rect(0, 0, pixels, pixels), new Vector2(0.5f, 0.5f), pixels);
     }
 
+    // ==============================
+    // Strand & Segment Updates
+    // ==============================
     private void UpdateStrands()
     {
         for (int i = 0; i < strands.Length; i++)
@@ -120,26 +142,22 @@ public class BeardManager : MonoBehaviour
             {
                 BeardSegment seg = strand.segments[j];
                 seg.sr.color = seg.visible ? segmentColor : invisibleColor;
-
-                // Grundsortierung
-                seg.sr.sortingOrder = 50 + j; // 50+ damit immer vor Player
+                seg.sr.sortingOrder = 50 + j;
             }
         }
 
-        // Aktive Strähne immer noch weiter vorne
+        // Highlight active strand
         Strand activeStrand = strands[activeStrandIndex];
         for (int j = 0; j < activeStrand.segments.Length; j++)
         {
             BeardSegment seg = activeStrand.segments[j];
             if (seg.visible)
                 seg.sr.color = actStrandColor;
-
-            seg.sr.sortingOrder = 100 + j; // noch höher, Vordergrund
+            seg.sr.sortingOrder = 100 + j;
         }
 
         activeStrand.segments[activeStrand.activeSegmentIndex].sr.color = actSegColor;
     }
-
 
     private void UpdateInvisibleSegments()
     {
@@ -156,11 +174,15 @@ public class BeardManager : MonoBehaviour
                     Vector2 dir = (mousePos - prev.position).normalized;
                     seg.rb.position = prev.position + dir * segmentSpacing;
                     seg.rb.linearVelocity = Vector2.zero;
+
                 }
             }
         }
     }
 
+    // ==============================
+    // Input Handling
+    // ==============================
     private void HandleStrandSwitch()
     {
         float scroll = Input.mouseScrollDelta.y;
@@ -173,16 +195,33 @@ public class BeardManager : MonoBehaviour
     private void HandleSegmentSwitch()
     {
         Strand strand = strands[activeStrandIndex];
+        BeardSegment oldActive = strand.activeSegment;
+        bool wasAttached = oldActive.IsAttached;
+        GameObject oldAnchor = oldActive.attachedAnchor;
 
         if (Input.GetKeyDown(KeyCode.W) && strand.activeSegmentIndex < strand.segments.Length - 1)
         {
             strand.activeSegmentIndex++;
-            strand.segments[strand.activeSegmentIndex].ShowSeg();
+            BeardSegment newActive = strand.activeSegment;
+            newActive.ShowSeg();
+
+            if (wasAttached && oldAnchor != null)
+            {
+                oldActive.DetachFromAnchor();
+                newActive.AttachToAnchor(oldAnchor);
+            }
         }
         else if (Input.GetKeyDown(KeyCode.S) && strand.activeSegmentIndex > 0)
         {
             strand.segments[strand.activeSegmentIndex].HideSeg();
             strand.activeSegmentIndex--;
+            BeardSegment newActive = strand.activeSegment;
+
+            if (wasAttached && oldAnchor != null)
+            {
+                oldActive.DetachFromAnchor();
+                newActive.AttachToAnchor(oldAnchor);
+            }
         }
         else return;
 
@@ -194,33 +233,80 @@ public class BeardManager : MonoBehaviour
         if (!Input.GetMouseButton(0)) return;
 
         BeardSegment seg = strands[activeStrandIndex].activeSegment;
+        if (seg.IsAttached) return;
+
         Vector2 mousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
         Vector2 dir = mousePos - seg.rb.position;
 
         if (dir.magnitude > 1f) dir = dir.normalized;
-
         seg.rb.AddForce(dir * pullForce, ForceMode2D.Force);
+
+        RaycastHit2D anchorHit = Physics2D.Raycast(seg.rb.position, Vector2.zero, 0f, anchorLayer);
+        if (anchorHit.collider != null)
+        {
+            seg.AttachToAnchor(anchorHit.collider.gameObject);
+        }
     }
 
+    private void HandleDetachInput()
+    {
+        if (Input.GetMouseButtonDown(1))
+        {
+            strands[activeStrandIndex].activeSegment.DetachFromAnchor();
+        }
+    }
+    
+    private void HandleDetachAllInput()
+    {
+        if (Input.GetKeyDown(KeyCode.E))
+        {
+            DetachAllAttachedSegments();
+        }
+    }
+    
+    private void DetachAllAttachedSegments()
+    {
+        foreach (var strand in strands)
+        {
+            foreach (var segment in strand.segments)
+            {
+                segment.DetachFromAnchor();
+            }
+        }
+    }
+
+    // ==============================
+    // BeardSegment Class
+    // ==============================
     public class BeardSegment
     {
         public Rigidbody2D rb;
         public SpriteRenderer sr;
         public bool visible;
+        public bool IsAttached => attachedAnchor != null;
 
         private Rigidbody2D connectedBody;
         private float distance;
-        private float dampingRatio;
-        private float frequency;
         private SpringJoint2D joint;
+        public GameObject attachedAnchor;
 
         public BeardSegment(Vector2 position, Rigidbody2D previous, int strandIndex, int segmentIndex,
-                            Sprite sprite, bool visible)
+            Sprite sprite, bool visible, LayerMask beardLayer)
         {
             this.visible = visible;
 
             GameObject segObj = new GameObject($"BeardSegment_{strandIndex}_{segmentIndex}");
             segObj.transform.position = position;
+
+            // Layer setzen
+            int layer = 0;
+            int maskValue = beardLayer.value;
+            while (maskValue > 1)
+            {
+                maskValue >>= 1;
+                layer++;
+            }
+            segObj.layer = layer;
 
             rb = segObj.AddComponent<Rigidbody2D>();
             rb.mass = segmentMass;
@@ -231,6 +317,10 @@ public class BeardManager : MonoBehaviour
             sr.sprite = sprite;
             sr.color = visible ? segmentColor : invisibleColor;
             segObj.transform.localScale = segmentSize;
+
+            CircleCollider2D col = segObj.AddComponent<CircleCollider2D>();
+            col.radius = 0.5f * Mathf.Max(segmentSize.x, segmentSize.y);
+            col.isTrigger = true;
 
             connectedBody = previous;
             distance = segmentSpacing;
@@ -262,7 +352,6 @@ public class BeardManager : MonoBehaviour
         public void ShowSeg()
         {
             if (visible) return;
-
             visible = true;
             rb.bodyType = RigidbodyType2D.Dynamic;
             sr.color = segmentColor;
@@ -272,14 +361,31 @@ public class BeardManager : MonoBehaviour
         public void HideSeg()
         {
             if (!visible) return;
-
             visible = false;
             rb.bodyType = RigidbodyType2D.Kinematic;
             sr.color = invisibleColor;
             RemoveJoint();
         }
+
+        public void AttachToAnchor(GameObject anchor)
+        {
+            if (attachedAnchor != null) return;
+            attachedAnchor = anchor;
+            rb.bodyType = RigidbodyType2D.Static;
+            rb.position = anchor.transform.position;
+        }
+
+        public void DetachFromAnchor()
+        {
+            if (attachedAnchor == null) return;
+            attachedAnchor = null;
+            rb.bodyType = RigidbodyType2D.Dynamic;
+        }
     }
 
+    // ==============================
+    // Strand Class
+    // ==============================
     [System.Serializable]
     public class Strand
     {
