@@ -65,10 +65,10 @@ public class BeardManager : MonoBehaviour
         HandleDetachInput();
         HandleDetachAllInput();
 
-        // Joint-Breaking
+        // Joint-Breaking prüfen
         foreach (var strand in strands)
         {
-            for (int i = 2; i < strand.activeSegmentIndex - 1; i++)
+            for (int i = 1; i < strand.activeSegmentIndex; i++)
             {
                 strand.segments[i].UpdateJointForce(Time.deltaTime, segmentSpacing * maxStretch, jointOverloadDuration);
             }
@@ -103,7 +103,8 @@ public class BeardManager : MonoBehaviour
                     segmentIndex: j,
                     sprite: circleSprite,
                     visible: true,
-                    beardLayer: beardLayer
+                    beardLayer: beardLayer,
+                    manager: this
                 );
 
                 strand.segments[j] = segment;
@@ -111,7 +112,7 @@ public class BeardManager : MonoBehaviour
                 segment.HideSeg();
             }
 
-            // Set initial visible segments
+            // Anfangssegmente sichtbar machen
             strand.segments[0].ShowSeg();
             for (int t = 0; t < initActSeg; t++)
             {
@@ -189,6 +190,20 @@ public class BeardManager : MonoBehaviour
                 }
             }
         }
+    }
+
+    // ==============================
+    // *** FIXED ***
+    // ==============================
+    private void BreakAtIndex(int strandIndex, int segmentIndex)
+    {
+        for (int i = segmentCountPerStrand - 1; i >= segmentIndex; i--)
+        {
+            strands[strandIndex].segments[i].DetachFromAnchor();
+            strands[strandIndex].segments[i].HideSeg(); 
+            strands[strandIndex].activeSegmentIndex = i - 1;
+        }
+        UpdateStrands();
     }
 
     // ==============================
@@ -286,6 +301,10 @@ public class BeardManager : MonoBehaviour
     // ==============================
     public class BeardSegment
     {
+        private int strandIndex;
+        private int segmentIndex;
+        private BeardManager manager;
+
         public Rigidbody2D rb;
         public SpriteRenderer sr;
         public bool visible;
@@ -299,8 +318,11 @@ public class BeardManager : MonoBehaviour
         private float overloadTimer = 0f;
 
         public BeardSegment(Vector2 position, Rigidbody2D previous, int strandIndex, int segmentIndex,
-            Sprite sprite, bool visible, LayerMask beardLayer)
+            Sprite sprite, bool visible, LayerMask beardLayer, BeardManager manager)
         {
+            this.manager = manager;
+            this.strandIndex = strandIndex;
+            this.segmentIndex = segmentIndex;
             this.visible = visible;
 
             GameObject segObj = new GameObject($"BeardSegment_{strandIndex}_{segmentIndex}");
@@ -408,21 +430,13 @@ public class BeardManager : MonoBehaviour
             {
                 overloadTimer = 0f;
             }
-
-            // Farbe visualisieren
-            //float t = Mathf.Clamp01(currentDistance / maxDistance); // 0 = normal, 1 = maximaler Abstand
-            //sr.color = Color.Lerp(Color.green, Color.red, t);
         }
-
-
 
         private void BreakJoint()
         {
             Debug.Log($"Joint zwischen {rb.name} und {connectedBody.name} bricht jetzt!");
-
+            manager.BreakAtIndex(strandIndex, segmentIndex);
         }
-
-
     }
 
     // ==============================
