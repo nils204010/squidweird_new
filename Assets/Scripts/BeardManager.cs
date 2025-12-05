@@ -20,7 +20,7 @@ public class BeardManager : MonoBehaviour
     public static Color segmentColor = Color.saddleBrown;
     public Color actStrandColor = Color.brown;
     public Color actSegColor = Color.red;
-    public static Color invisibleColor = new Color(1f, 1f, 1f, 0.1f);
+    public static Color invisibleColor = Color.clear;
     public static float segmentMass = 1f;
     public static float segmentGravityScale = 1f;
     public LayerMask beardLayer;
@@ -61,6 +61,7 @@ public class BeardManager : MonoBehaviour
         UpdateInvisibleSegments();
         HandleStrandSwitch();
         HandleSegmentSwitch();
+        HandleSegmentSwitchWithKeepingAnchor();
         HandlePullForce();
         HandleDetachInput();
         HandleDetachAllInput();
@@ -261,6 +262,24 @@ public class BeardManager : MonoBehaviour
                 oldActive.DetachFromAnchor();
                 newActive.AttachToAnchor(oldAnchor);
             }
+        }
+        else return;
+
+        UpdateStrands();
+    }
+    
+    private void HandleSegmentSwitchWithKeepingAnchor()
+    {
+        Strand strand = strands[activeStrandIndex];
+        BeardSegment oldActive = strand.activeSegment;
+        bool wasAttached = oldActive.IsAttached;
+        GameObject oldAnchor = oldActive.attachedAnchor;
+
+        if (Input.GetKeyDown(KeyCode.F) && strand.activeSegmentIndex < strand.segments.Length - 1)
+        {
+            strand.activeSegmentIndex++;
+            BeardSegment newActive = strand.activeSegment;
+            newActive.ShowSeg();
         }
         else return;
 
