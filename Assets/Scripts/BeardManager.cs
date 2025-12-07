@@ -9,10 +9,10 @@ public class BeardManager : MonoBehaviour
     // ==============================
     [Header("Settings")]
     public int StrandCount = 5;
-    public int segmentCountPerStrand = 15;
+    public int segmentCountPerStrand = 30;
     public static float segmentSpacing = 0.3f;
-    public static float dampingRatio = 0.7f;
-    public static float frequency = 5f;
+    public static float dampingRatio = 0.9f;
+    public static float frequency = 15f;
     public int initActSeg = 3;
     public float pullForce = 15f;
 
@@ -97,17 +97,51 @@ public class BeardManager : MonoBehaviour
         {
             foreach (var strand in clones)
             {
-                for (int i = 0; i < strand.segments.Length; i++)
+                for (int i = 0; i < strand.segments.Length - 1; i++)
                 {
-                    strand.segments[i].UpdateCloneLine();
-
+                    if (strand.segments[i] != null && strand.segments[i + 1] != null)
+                    {
+                        strand.segments[i].UpdateCloneLine();
+                        strand.segments[i].UpdateEdgeCollider(strand.segments[i + 1]);
+                    }
+                }
+                
+                var last = strand.segments[strand.segments.Length - 1];
+                if (last != null)
+                {
+                    last.UpdateCloneLine();
+                    last.UpdateEdgeCollider(null);
                 }
             }
         }
+
         
 
-
     }
+    
+    void FixedUpdate()
+    {
+        Vector2 playerPos = transform.position;
+
+        // nächstes Segment unter dem Spieler finden
+        foreach (var strand in strands)
+        {
+            for (int i = 0; i < strand.segments.Length - 1; i++)
+            {
+                var seg = strand.segments[i];
+                var next = strand.segments[i + 1];
+                if (playerPos.y < seg.rb.position.y && playerPos.y > next.rb.position.y)
+                {
+                    // Kraft auf beide Segmente verteilen
+                    Vector2 downwardForce = new Vector2(0, -playerRb.mass * 9.81f / 2f);
+                    seg.rb.AddForce(downwardForce);
+                    next.rb.AddForce(downwardForce);
+                    return;
+                }
+            }
+        }
+    }
+
 
 
     // ==============================
@@ -330,6 +364,25 @@ public class BeardManager : MonoBehaviour
     // ==============================
     // Input Handling
     // ==============================
+    void HandleKey(KeyCode key, ref float timer, System.Action action)
+    {
+        float repeatDelay = 0.3f;   
+        float repeatRate  = 0.1f;
+        
+        if (Input.GetKeyDown(key))
+        {
+            action();
+            timer = Time.time + repeatDelay;  
+        }
+        else if (Input.GetKey(key))
+        {
+            if (Time.time >= timer)
+            {
+                action();
+                timer = Time.time + repeatRate;  
+            }
+        }
+    }
     private void HandleStrandSwitch()
     {
         float scroll = Input.mouseScrollDelta.y;
@@ -339,41 +392,58 @@ public class BeardManager : MonoBehaviour
         UpdateStrands();
     }
 
+    private float wTimer = 0f;
+    private float sTimer = 0f;
+
     private void HandleSegmentSwitch()
     {
         Strand strand = strands[activeStrandIndex];
-        BeardSegment oldActive = strand.activeSegment;
-        bool wasAttached = oldActive.IsAttached;
-        GameObject oldAnchor = oldActive.attachedAnchor;
 
-        if (Input.GetKeyDown(KeyCode.W) && strand.activeSegmentIndex < strand.segments.Length - 1)
+        HandleKey(KeyCode.W, ref wTimer, () =>
         {
-            strand.activeSegmentIndex++;
-            BeardSegment newActive = strand.activeSegment;
-            newActive.ShowSeg();
-
-            if (wasAttached && oldAnchor != null)
+            if (strand.activeSegmentIndex < strand.segments.Length - 1)
             {
-                oldActive.DetachFromAnchor();
-                newActive.AttachToAnchor(oldAnchor);
+                BeardSegment oldActive = strand.activeSegment;
+                bool wasAttached = oldActive.IsAttached;
+                GameObject oldAnchor = oldActive.attachedAnchor;
+
+                strand.activeSegmentIndex++;
+                BeardSegment newActive = strand.activeSegment;
+                newActive.ShowSeg();
+
+                if (wasAttached && oldAnchor != null)
+                {
+                    oldActive.DetachFromAnchor();
+                    newActive.AttachToAnchor(oldAnchor);
+                }
+
+                UpdateStrands();
             }
-        }
-        else if (Input.GetKeyDown(KeyCode.S) && strand.activeSegmentIndex > 1)
+        });
+
+        HandleKey(KeyCode.S, ref sTimer, () =>
         {
-            strand.segments[strand.activeSegmentIndex].HideSeg();
-            strand.activeSegmentIndex--;
-            BeardSegment newActive = strand.activeSegment;
-
-            if (wasAttached && oldAnchor != null)
+            if (strand.activeSegmentIndex > 1)
             {
-                oldActive.DetachFromAnchor();
-                newActive.AttachToAnchor(oldAnchor);
-            }
-        }
-        else return;
+                BeardSegment oldActive = strand.activeSegment;
+                bool wasAttached = oldActive.IsAttached;
+                GameObject oldAnchor = oldActive.attachedAnchor;
 
-        UpdateStrands();
+                strand.segments[strand.activeSegmentIndex].HideSeg();
+                strand.activeSegmentIndex--;
+                BeardSegment newActive = strand.activeSegment;
+
+                if (wasAttached && oldAnchor != null)
+                {
+                    oldActive.DetachFromAnchor();
+                    newActive.AttachToAnchor(oldAnchor);
+                }
+
+                UpdateStrands();
+            }
+        });
     }
+
     
     private void HandleSegmentSwitchWithKeepingAnchor()
     {
@@ -508,7 +578,7 @@ public class BeardManager : MonoBehaviour
             lr.endColor = Color.black;
 
             CircleCollider2D col = segObj.AddComponent<CircleCollider2D>();
-            col.radius = 0.5f * Mathf.Max(segmentSize.x, segmentSize.y);
+            col.radius = 2f * Mathf.Max(segmentSize.x, segmentSize.y);
             col.isTrigger = true;
 
             connectedBody = previous;
@@ -549,15 +619,17 @@ public class BeardManager : MonoBehaviour
         }
 
         
-        public void UpdateEdgeCollider()
+        public void UpdateEdgeCollider(BeardSegment nextSegment = null)
         {
             if (edgeCollider == null || connectedBody == null) return;
 
-            Vector2[] points = edgeCollider.points;
-            points[0] = rb.transform.InverseTransformPoint(connectedBody.position);
-            points[1] = Vector2.zero;
-            edgeCollider.points = points;
+            Vector2 start = rb.transform.InverseTransformPoint(connectedBody.position);
+            Vector2 end = nextSegment != null ? rb.transform.InverseTransformPoint(nextSegment.rb.position) : Vector2.zero;
+
+            edgeCollider.points = new Vector2[] { start, end };
         }
+
+
 
         private void RemoveJoint()
         {
