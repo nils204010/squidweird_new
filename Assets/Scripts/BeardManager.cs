@@ -755,7 +755,7 @@ public class BeardManager : MonoBehaviour
             joint.autoConfigureConnectedAnchor = false;
             joint.distance = segmentSpacing;
             joint.dampingRatio = dampingRatio;
-            joint.frequency = frequency;
+            joint.frequency = frequency * 10;
         }
         
 
