@@ -67,6 +67,7 @@ public class BeardManager : MonoBehaviour
         HandleSegmentSwitch();
         HandleSegmentSwitchWithKeepingAnchor();
         HandlePullForce();
+        HandleCut();
         HandleDetachInput();
         HandleDetachAllInput();
 
@@ -104,6 +105,7 @@ public class BeardManager : MonoBehaviour
 
 
     }
+
 
     // ==============================
     // Beard Generation
@@ -415,6 +417,15 @@ public class BeardManager : MonoBehaviour
                     segment.DetachFromAnchor();
                 }
             }
+        }
+    }
+    
+    
+    private void HandleCut()
+    {
+        if (Input.GetKeyDown(KeyCode.C))
+        {
+            BreakAtIndex(activeStrandIndex, 1);
         }
     }
 
