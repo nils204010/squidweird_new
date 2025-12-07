@@ -210,40 +210,42 @@ public class BeardManager : MonoBehaviour
     private void BreakAtIndex(int strandIndex, int segmentIndex)
     {
         Strand original = strands[strandIndex];
-
+    
+        // Anchor des Segments merken
         GameObject oldAnchor = original.segments[segmentIndex].attachedAnchor;
         Vector2 spawnPos = oldAnchor != null
             ? (Vector2)oldAnchor.transform.position
             : original.segments[segmentIndex].rb.position;
-
+    
+        // Zählen, wie viele sichtbare Segmente ab dem Bruch existieren
         int visibleCount = 0;
         for (int i = segmentIndex; i < original.segments.Length; i++)
             if (original.segments[i].visible) visibleCount++;
-
+    
+        if (visibleCount == 0) return;
+    
+        // Segmente kopieren
         BeardSegment[] copiedSegments = new BeardSegment[visibleCount];
         int copyIndex = 0;
-
-        for (int i = original.segments.Length - 1; i >= segmentIndex; i--)
+        for (int i = segmentIndex; i < original.segments.Length; i++)
         {
             BeardSegment seg = original.segments[i];
-
             if (seg.visible)
-            {
                 copiedSegments[copyIndex++] = CloneSegment(seg);
-            }
-
+    
+            // Original-Segment entfernen
             seg.DetachFromAnchor();
             seg.HideSeg();
             original.activeSegmentIndex = i - 1;
         }
-
+    
+        // Neues GameObject für die abgerissene Strähne erstellen
         GameObject detachedObj = new GameObject($"DetachedStrand_{strandIndex}_{segmentIndex}");
         DetachedStrand detached = detachedObj.AddComponent<DetachedStrand>();
-        detached.Initialize(copiedSegments, spawnPos);
-
+        detached.Initialize(copiedSegments, spawnPos, oldAnchor);
+    
         UpdateStrands();
     }
-
 
     private BeardSegment CloneSegment(BeardSegment original)
     {
