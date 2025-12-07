@@ -70,7 +70,6 @@ public class BeardManager : MonoBehaviour
         {
             for (int i = 0; i < strand.segments.Length; i++)
             {
-                
                 if (i > 0 && i < strand.activeSegmentIndex)
                 {
                     strand.segments[i].UpdateJointForce(
@@ -79,14 +78,12 @@ public class BeardManager : MonoBehaviour
                         jointOverloadDuration
                     );
                 }
-                
-                strand.segments[i].UpdateLine(segmentSpacing * maxStretch);
 
+                strand.segments[i].UpdateLine(segmentSpacing * maxStretch);
             }
         }
-
-
     }
+
 
     // ==============================
     // Beard Generation
@@ -125,7 +122,6 @@ public class BeardManager : MonoBehaviour
                 segment.HideSeg();
             }
 
-            // Anfangssegmente sichtbar machen
             strand.segments[0].ShowSeg();
             for (int t = 0; t < initActSeg; t++)
             {
@@ -155,8 +151,9 @@ public class BeardManager : MonoBehaviour
         return Sprite.Create(tex, new Rect(0, 0, pixels, pixels), new Vector2(0.5f, 0.5f), pixels);
     }
 
+
     // ==============================
-    // Strand & Segment Updates
+    // Strand Updates
     // ==============================
     private void UpdateStrands()
     {
@@ -172,18 +169,19 @@ public class BeardManager : MonoBehaviour
             }
         }
 
-        // Highlight active strand
         Strand activeStrand = strands[activeStrandIndex];
         for (int j = 0; j < activeStrand.segments.Length; j++)
         {
             BeardSegment seg = activeStrand.segments[j];
             if (seg.visible)
                 seg.sr.color = actStrandColor;
+
             seg.sr.sortingOrder = 100 + j;
         }
 
         activeStrand.segments[activeStrand.activeSegmentIndex].sr.color = actSegColor;
     }
+
 
     private void UpdateInvisibleSegments()
     {
@@ -207,21 +205,68 @@ public class BeardManager : MonoBehaviour
 
 
     // ==============================
-    // *** FIXED ***
+    // BREAK SYSTEM 
     // ==============================
     private void BreakAtIndex(int strandIndex, int segmentIndex)
     {
-        for (int i = segmentCountPerStrand - 1; i >= segmentIndex; i--)
+        Strand original = strands[strandIndex];
+
+        GameObject oldAnchor = original.segments[segmentIndex].attachedAnchor;
+        Vector2 spawnPos = oldAnchor != null
+            ? (Vector2)oldAnchor.transform.position
+            : original.segments[segmentIndex].rb.position;
+
+        int visibleCount = 0;
+        for (int i = segmentIndex; i < original.segments.Length; i++)
+            if (original.segments[i].visible) visibleCount++;
+
+        BeardSegment[] copiedSegments = new BeardSegment[visibleCount];
+        int copyIndex = 0;
+
+        for (int i = original.segments.Length - 1; i >= segmentIndex; i--)
         {
-            strands[strandIndex].segments[i].DetachFromAnchor();
-            strands[strandIndex].segments[i].HideSeg(); 
-            strands[strandIndex].activeSegmentIndex = i - 1;
+            BeardSegment seg = original.segments[i];
+
+            if (seg.visible)
+            {
+                copiedSegments[copyIndex++] = CloneSegment(seg);
+            }
+
+            seg.DetachFromAnchor();
+            seg.HideSeg();
+            original.activeSegmentIndex = i - 1;
         }
+
+        GameObject detachedObj = new GameObject($"DetachedStrand_{strandIndex}_{segmentIndex}");
+        DetachedStrand detached = detachedObj.AddComponent<DetachedStrand>();
+        detached.Initialize(copiedSegments, spawnPos);
+
         UpdateStrands();
     }
 
+
+    private BeardSegment CloneSegment(BeardSegment original)
+    {
+        BeardSegment copy = new BeardSegment(
+            position: original.rb.position,
+            previous: null,
+            strandIndex: original.StrandIndex,
+            segmentIndex: original.SegmentIndex,
+            sprite: original.sr.sprite,
+            visible: true,
+            beardLayer: beardLayer,
+            manager: this
+        );
+
+        copy.rb.mass = original.rb.mass;
+        copy.rb.gravityScale = original.rb.gravityScale;
+
+        return copy;
+    }
+
+
     // ==============================
-    // Input Handling
+    // INPUT
     // ==============================
     private void HandleStrandSwitch()
     {
@@ -267,7 +312,7 @@ public class BeardManager : MonoBehaviour
 
         UpdateStrands();
     }
-    
+
     private void HandleSegmentSwitchWithKeepingAnchor()
     {
         Strand strand = strands[activeStrandIndex];
@@ -328,13 +373,18 @@ public class BeardManager : MonoBehaviour
         }
     }
 
+
     // ==============================
     // BeardSegment Class
     // ==============================
     public class BeardSegment
     {
-        private int strandIndex;
-        private int segmentIndex;
+        [Header("Joint Settings")]
+        [SerializeField] private float defaultDampingRatio = 2.0f;
+        [SerializeField] private float defaultFrequency = 4.0f;
+        
+        public int StrandIndex { get; private set; }
+        public int SegmentIndex { get; private set; }
         private BeardManager manager;
 
         public Rigidbody2D rb;
@@ -354,8 +404,8 @@ public class BeardManager : MonoBehaviour
             Sprite sprite, bool visible, LayerMask beardLayer, BeardManager manager)
         {
             this.manager = manager;
-            this.strandIndex = strandIndex;
-            this.segmentIndex = segmentIndex;
+            StrandIndex = strandIndex;
+            SegmentIndex = segmentIndex;
             this.visible = visible;
 
             GameObject segObj = new GameObject($"BeardSegment_{strandIndex}_{segmentIndex}");
@@ -379,21 +429,16 @@ public class BeardManager : MonoBehaviour
             sr.sprite = sprite;
             sr.color = visible ? segmentColor : invisibleColor;
             segObj.transform.localScale = segmentSize;
-            
+
             lr = segObj.AddComponent<LineRenderer>();
             lr.positionCount = 2;
             lr.startWidth = 0.02f;
             lr.endWidth = 0.02f;
             lr.enabled = visible;
-            
             lr.material = new Material(Shader.Find("Sprites/Default"));
-            lr.startColor = Color.black;
-            lr.endColor = Color.black;
-
 
             CircleCollider2D col = segObj.AddComponent<CircleCollider2D>();
             col.radius = 0.5f * Mathf.Max(segmentSize.x, segmentSize.y);
-            col.isTrigger = true;
 
             connectedBody = previous;
             distance = segmentSpacing;
@@ -465,7 +510,6 @@ public class BeardManager : MonoBehaviour
 
             float currentDistance = Vector2.Distance(rb.position, connectedBody.position);
 
-            // Überlast-Timer
             if (currentDistance > maxDistance)
             {
                 overloadTimer += deltaTime;
@@ -482,10 +526,10 @@ public class BeardManager : MonoBehaviour
 
         private void BreakJoint()
         {
-            Debug.Log($"Joint zwischen {rb.name} und {connectedBody.name} bricht jetzt!");
-            manager.BreakAtIndex(strandIndex, segmentIndex);
+            Debug.Log($"Joint zwischen {rb.name} und {connectedBody.name} bricht!");
+            manager.BreakAtIndex(StrandIndex, SegmentIndex);
         }
-        
+
         public void UpdateLine(float maxDistance)
         {
             if (!lr.enabled || joint == null) return;
@@ -493,23 +537,32 @@ public class BeardManager : MonoBehaviour
             lr.SetPosition(0, rb.position);
             lr.SetPosition(1, joint.connectedBody.position);
 
-            UpdateLineColor(maxDistance);
-        }
-
-        
-        private void UpdateLineColor(float maxDistance)
-        {
-            if (!lr.enabled || joint == null) return;
-
             float currentDistance = Vector2.Distance(rb.position, connectedBody.position);
-            float stress = Mathf.InverseLerp(distance, maxDistance, currentDistance); 
+            float stress = Mathf.InverseLerp(distance, maxDistance, currentDistance);
             stress = Mathf.Clamp01(stress);
 
-            // Grün = entspannt, Rot = stark gestresst
             Color c = Color.Lerp(Color.green, Color.red, stress);
-
             lr.startColor = c;
             lr.endColor = c;
+        }
+
+        public void ReconnectTo(Rigidbody2D newParent)
+        {
+            connectedBody = newParent;
+            AddJoint();
+
+            if (joint != null)
+            {
+                joint.dampingRatio = defaultDampingRatio;  
+                joint.frequency = defaultFrequency;     
+            }
+        }
+
+        public void SetJointDamping(float dampingRatio, float frequency)
+        {
+            if (joint == null) return;
+            joint.dampingRatio = dampingRatio;
+            joint.frequency = frequency;
         }
 
     }
@@ -517,7 +570,7 @@ public class BeardManager : MonoBehaviour
     // ==============================
     // Strand Class
     // ==============================
-    [System.Serializable]
+    [Serializable]
     public class Strand
     {
         public BeardSegment[] segments;
