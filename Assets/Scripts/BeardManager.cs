@@ -33,6 +33,9 @@ public class BeardManager : MonoBehaviour
     [Header("Breaking Settings")]
     public float maxStretch = 3f;
     public float jointOverloadDuration = 2f;
+    
+    [Header("Clone Settings")]
+    public LayerMask bridgeLayer;
 
     // ==============================
     // Private Fields
@@ -249,68 +252,80 @@ public class BeardManager : MonoBehaviour
 
 
     private void Clone(int strandIndex, int breakIndex)
+{
+    Strand original = strands[strandIndex];
+    Strand clone = new Strand();
+    clone.segments = new BeardSegment[original.segments.Length];
+
+    Sprite circleSprite = GenerateCircleSprite();
+
+    for (int i = 0; i < original.segments.Length; i++)
     {
-        Strand original = strands[strandIndex];
-        Strand clone = new Strand();
-        clone.segments = new BeardSegment[original.segments.Length];
+        BeardSegment origSeg = original.segments[i];
+        Rigidbody2D prevSegRb = i == 0 ? null : clone.segments[i - 1].rb;
 
-        Sprite circleSprite = GenerateCircleSprite();
+        // Neues Segment erstellen
+        BeardSegment newSeg = new BeardSegment(
+            position: origSeg.rb.position,
+            previous: prevSegRb,
+            strandIndex: strandIndex,
+            segmentIndex: i,
+            sprite: circleSprite,
+            visible: origSeg.visible,
+            beardLayer: bridgeLayer,
+            manager: this
+        );
 
-        // 1. Alle Segmente erstellen, ohne Joints zu setzen
-        for (int i = 0; i < original.segments.Length; i++)
+        // Sichtbarkeit übernehmen
+        if (i >= breakIndex && origSeg.visible)
+            newSeg.ShowSeg();
+        else
+            newSeg.HideSeg();
+
+        // Layer für Brücken setzen
+        int layer = 0;
+        int maskValue = bridgeLayer.value;
+        while (maskValue > 1)
         {
-            BeardSegment origSeg = original.segments[i];
-
-            Rigidbody2D tempPrev = i == 0 ? null : clone.segments[i - 1].rb;
-
-            BeardSegment newSeg = new BeardSegment(
-                position: origSeg.rb.position,
-                previous: tempPrev, // wird für Joint ignoriert
-                strandIndex: strandIndex,
-                segmentIndex: i,
-                sprite: circleSprite,
-                visible: origSeg.visible,
-                beardLayer: beardLayer,
-                manager: this
-            );
-
-            
-            // Sichtbarkeit übernehmen
-            if (i >= breakIndex && origSeg.visible)
-                newSeg.ShowSeg();
-            else
-                newSeg.HideSeg();
-
-            // Vorhandenen Anker übernehmen
-            if (origSeg.attachedAnchor != null)
-                newSeg.AttachToAnchor(origSeg.attachedAnchor);
-            else newSeg.rb.bodyType = RigidbodyType2D.Dynamic;
-
-            clone.segments[i] = newSeg;
+            maskValue >>= 1;
+            layer++;
         }
+        newSeg.rb.gameObject.layer = layer;
 
-        // 2. Joints zwischen Klon-Segmenten setzen, niemals zum Spieler
-        for (int i = 1; i < clone.segments.Length; i++)
-        {
-            if (clone.segments[i].attachedAnchor == null && clone.segments[i - 1].attachedAnchor == null)
-            {
-                clone.segments[i].rb.bodyType = RigidbodyType2D.Dynamic;
-                clone.segments[i].AddJointToBody(clone.segments[i - 1].rb);
-            }
-        }
+        // Anker übernehmen oder Rigidbody dynamisch setzen
+        if (origSeg.attachedAnchor != null)
+            newSeg.AttachToAnchor(origSeg.attachedAnchor);
+        else
+            newSeg.rb.bodyType = RigidbodyType2D.Dynamic;
 
-        // Das erste Segment des Klons hat keinen Joint
-        if (clone.segments[0].attachedAnchor == null)
-            clone.segments[0].rb.bodyType = RigidbodyType2D.Dynamic;
-
-        // 3. ActiveSegmentIndex kopieren
-        clone.activeSegmentIndex = original.activeSegmentIndex;
-
-        // 4. Clones-Liste initialisieren falls null
-        if (clones == null)
-            clones = new List<Strand>();
-        clones.Add(clone);
+        clone.segments[i] = newSeg;
     }
+
+    // SpringJoints zwischen Segmenten setzen (niemals zum Spieler)
+    for (int i = 1; i < clone.segments.Length; i++)
+    {
+        if (clone.segments[i].attachedAnchor == null && clone.segments[i - 1].attachedAnchor == null)
+        {
+            clone.segments[i].rb.bodyType = RigidbodyType2D.Dynamic;
+            clone.segments[i].AddJointToBody(clone.segments[i - 1].rb);
+        }
+    }
+
+    // Erstes Segment dynamisch, wenn kein Anker
+    if (clone.segments[0].attachedAnchor == null)
+        clone.segments[0].rb.bodyType = RigidbodyType2D.Dynamic;
+
+    // ActiveSegmentIndex kopieren
+    clone.activeSegmentIndex = original.activeSegmentIndex;
+
+    // Clones-Liste initialisieren
+    if (clones == null)
+        clones = new List<Strand>();
+    clones.Add(clone);
+}
+
+
+
 
     // ==============================
     // Input Handling
@@ -441,6 +456,7 @@ public class BeardManager : MonoBehaviour
         public Rigidbody2D rb;
         public SpriteRenderer sr;
         private LineRenderer lr;
+        private EdgeCollider2D edgeCollider;
         public bool visible;
         public bool IsAttached => attachedAnchor != null;
 
@@ -462,6 +478,7 @@ public class BeardManager : MonoBehaviour
             GameObject segObj = new GameObject($"BeardSegment_{strandIndex}_{segmentIndex}");
             segObj.transform.position = position;
 
+            // Layer aus Mask
             int layer = 0;
             int maskValue = beardLayer.value;
             while (maskValue > 1)
@@ -480,26 +497,28 @@ public class BeardManager : MonoBehaviour
             sr.sprite = sprite;
             sr.color = visible ? segmentColor : invisibleColor;
             segObj.transform.localScale = segmentSize;
-            
+
             lr = segObj.AddComponent<LineRenderer>();
             lr.positionCount = 2;
             lr.startWidth = 0.02f;
             lr.endWidth = 0.02f;
             lr.enabled = visible;
-            
             lr.material = new Material(Shader.Find("Sprites/Default"));
             lr.startColor = Color.black;
             lr.endColor = Color.black;
-
 
             CircleCollider2D col = segObj.AddComponent<CircleCollider2D>();
             col.radius = 0.5f * Mathf.Max(segmentSize.x, segmentSize.y);
             col.isTrigger = true;
 
             connectedBody = previous;
-            distance = segmentSpacing;
+            distance = BeardManager.segmentSpacing;
 
+            // SpringJoint erstellen
             if (visible && previous != null) AddJoint();
+
+            // EdgeCollider automatisch erstellen
+            SetupEdgeCollider(previous);
         }
 
         private void AddJoint()
@@ -512,6 +531,32 @@ public class BeardManager : MonoBehaviour
             joint.distance = distance;
             joint.dampingRatio = dampingRatio;
             joint.frequency = frequency;
+        }
+        
+        private void SetupEdgeCollider(Rigidbody2D previousSegment)
+        {
+            if (previousSegment == null) return;
+
+            edgeCollider = rb.gameObject.AddComponent<EdgeCollider2D>();
+            edgeCollider.isTrigger = false;
+
+            Vector2[] points = new Vector2[2];
+            points[0] = rb.transform.InverseTransformPoint(previousSegment.position);
+            points[1] = Vector2.zero;
+            edgeCollider.points = points;
+
+            edgeCollider.gameObject.layer = rb.gameObject.layer;
+        }
+
+        
+        public void UpdateEdgeCollider()
+        {
+            if (edgeCollider == null || connectedBody == null) return;
+
+            Vector2[] points = edgeCollider.points;
+            points[0] = rb.transform.InverseTransformPoint(connectedBody.position);
+            points[1] = Vector2.zero;
+            edgeCollider.points = points;
         }
 
         private void RemoveJoint()
@@ -595,14 +640,19 @@ public class BeardManager : MonoBehaviour
             lr.SetPosition(1, joint.connectedBody.position);
 
             UpdateLineColor(maxDistance);
+
+            // EdgeCollider mitbewegen
+            UpdateEdgeCollider();
         }
-        
+
         public void UpdateCloneLine()
         {
             if (!lr.enabled || joint == null) return;
 
             lr.SetPosition(0, rb.position);
             lr.SetPosition(1, joint.connectedBody.position);
+
+            UpdateEdgeCollider();
         }
 
         
