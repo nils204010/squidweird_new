@@ -1,4 +1,5 @@
 using System;
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class BeardManager : MonoBehaviour
@@ -20,7 +21,7 @@ public class BeardManager : MonoBehaviour
     public static Color segmentColor = Color.saddleBrown;
     public Color actStrandColor = Color.brown;
     public Color actSegColor = Color.red;
-    public static Color invisibleColor = new Color(1f, 1f, 1f, 0.1f);
+    public static Color invisibleColor = Color.clear;
     public static float segmentMass = 1f;
     public static float segmentGravityScale = 1f;
     public LayerMask beardLayer;
@@ -61,18 +62,31 @@ public class BeardManager : MonoBehaviour
         UpdateInvisibleSegments();
         HandleStrandSwitch();
         HandleSegmentSwitch();
+        HandleSegmentSwitchWithKeepingAnchor();
         HandlePullForce();
         HandleDetachInput();
         HandleDetachAllInput();
 
-        // Joint-Breaking prüfen
         foreach (var strand in strands)
         {
-            for (int i = 1; i < strand.activeSegmentIndex; i++)
+            for (int i = 0; i < strand.segments.Length; i++)
             {
-                strand.segments[i].UpdateJointForce(Time.deltaTime, segmentSpacing * maxStretch, jointOverloadDuration);
+                
+                if (i > 0 && i < strand.activeSegmentIndex)
+                {
+                    strand.segments[i].UpdateJointForce(
+                        Time.deltaTime,
+                        segmentSpacing * maxStretch,
+                        jointOverloadDuration
+                    );
+                }
+                
+                strand.segments[i].UpdateLine(segmentSpacing * maxStretch);
+
             }
         }
+
+
     }
 
     // ==============================
@@ -192,6 +206,7 @@ public class BeardManager : MonoBehaviour
         }
     }
 
+
     // ==============================
     // *** FIXED ***
     // ==============================
@@ -253,13 +268,31 @@ public class BeardManager : MonoBehaviour
 
         UpdateStrands();
     }
+    
+    private void HandleSegmentSwitchWithKeepingAnchor()
+    {
+        Strand strand = strands[activeStrandIndex];
+        BeardSegment oldActive = strand.activeSegment;
+        bool wasAttached = oldActive.IsAttached;
+        GameObject oldAnchor = oldActive.attachedAnchor;
+
+        if (Input.GetKeyDown(KeyCode.F) && strand.activeSegmentIndex < strand.segments.Length - 1)
+        {
+            strand.activeSegmentIndex++;
+            BeardSegment newActive = strand.activeSegment;
+            newActive.ShowSeg();
+        }
+        else return;
+
+        UpdateStrands();
+    }
 
     private void HandlePullForce()
     {
         if (!Input.GetMouseButton(0)) return;
 
         BeardSegment seg = strands[activeStrandIndex].activeSegment;
-        if (seg.IsAttached) return;
+        //if (seg.IsAttached) return;
 
         Vector2 mousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
         Vector2 dir = mousePos - seg.rb.position;
@@ -307,6 +340,7 @@ public class BeardManager : MonoBehaviour
 
         public Rigidbody2D rb;
         public SpriteRenderer sr;
+        private LineRenderer lr;
         public bool visible;
         public bool IsAttached => attachedAnchor != null;
 
@@ -314,6 +348,7 @@ public class BeardManager : MonoBehaviour
         private float distance;
         private SpringJoint2D joint;
         public GameObject attachedAnchor;
+        private DistanceJoint2D anchorjoint;
 
         private float overloadTimer = 0f;
 
@@ -346,6 +381,17 @@ public class BeardManager : MonoBehaviour
             sr.sprite = sprite;
             sr.color = visible ? segmentColor : invisibleColor;
             segObj.transform.localScale = segmentSize;
+            
+            lr = segObj.AddComponent<LineRenderer>();
+            lr.positionCount = 2;
+            lr.startWidth = 0.02f;
+            lr.endWidth = 0.02f;
+            lr.enabled = visible;
+            
+            lr.material = new Material(Shader.Find("Sprites/Default"));
+            lr.startColor = Color.black;
+            lr.endColor = Color.black;
+
 
             CircleCollider2D col = segObj.AddComponent<CircleCollider2D>();
             col.radius = 0.5f * Mathf.Max(segmentSize.x, segmentSize.y);
@@ -384,6 +430,8 @@ public class BeardManager : MonoBehaviour
             visible = true;
             rb.bodyType = RigidbodyType2D.Dynamic;
             sr.color = segmentColor;
+            lr.enabled = true;
+
             AddJoint();
         }
 
@@ -393,22 +441,39 @@ public class BeardManager : MonoBehaviour
             visible = false;
             rb.bodyType = RigidbodyType2D.Kinematic;
             sr.color = invisibleColor;
+            lr.enabled = false;
+
             RemoveJoint();
         }
 
         public void AttachToAnchor(GameObject anchor)
         {
-            if (attachedAnchor != null) return;
+            if (attachedAnchor != null || anchor.GetComponent<Rigidbody2D>() == null) return;
+
             attachedAnchor = anchor;
-            rb.bodyType = RigidbodyType2D.Static;
-            rb.position = anchor.transform.position;
+
+            if (anchorjoint == null)
+            {
+                anchorjoint = rb.gameObject.AddComponent<DistanceJoint2D>();
+            }
+            
+            anchorjoint.connectedBody = anchor.GetComponent<Rigidbody2D>();
+            anchorjoint.autoConfigureDistance = false;
+            anchorjoint.distance = 0f; 
+            anchorjoint.enableCollision = false;
         }
 
         public void DetachFromAnchor()
         {
             if (attachedAnchor == null) return;
+
             attachedAnchor = null;
-            rb.bodyType = RigidbodyType2D.Dynamic;
+
+            if (anchorjoint != null)
+            {
+                Destroy(anchorjoint); // Joint komplett entfernen
+                anchorjoint = null;
+            }
         }
 
         public void UpdateJointForce(float deltaTime, float maxDistance, float overloadDuration)
@@ -437,6 +502,33 @@ public class BeardManager : MonoBehaviour
             Debug.Log($"Joint zwischen {rb.name} und {connectedBody.name} bricht jetzt!");
             manager.BreakAtIndex(strandIndex, segmentIndex);
         }
+        
+        public void UpdateLine(float maxDistance)
+        {
+            if (!lr.enabled || joint == null) return;
+
+            lr.SetPosition(0, rb.position);
+            lr.SetPosition(1, joint.connectedBody.position);
+
+            UpdateLineColor(maxDistance);
+        }
+
+        
+        private void UpdateLineColor(float maxDistance)
+        {
+            if (!lr.enabled || joint == null) return;
+
+            float currentDistance = Vector2.Distance(rb.position, connectedBody.position);
+            float stress = Mathf.InverseLerp(distance, maxDistance, currentDistance); 
+            stress = Mathf.Clamp01(stress);
+
+            // Grün = entspannt, Rot = stark gestresst
+            Color c = Color.Lerp(Color.green, Color.red, stress);
+
+            lr.startColor = c;
+            lr.endColor = c;
+        }
+
     }
 
     // ==============================
