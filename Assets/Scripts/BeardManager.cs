@@ -1,4 +1,5 @@
 using System;
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class BeardManager : MonoBehaviour
@@ -291,7 +292,7 @@ public class BeardManager : MonoBehaviour
         if (!Input.GetMouseButton(0)) return;
 
         BeardSegment seg = strands[activeStrandIndex].activeSegment;
-        if (seg.IsAttached) return;
+        //if (seg.IsAttached) return;
 
         Vector2 mousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
         Vector2 dir = mousePos - seg.rb.position;
@@ -347,6 +348,7 @@ public class BeardManager : MonoBehaviour
         private float distance;
         private SpringJoint2D joint;
         public GameObject attachedAnchor;
+        private DistanceJoint2D anchorjoint;
 
         private float overloadTimer = 0f;
 
@@ -446,17 +448,32 @@ public class BeardManager : MonoBehaviour
 
         public void AttachToAnchor(GameObject anchor)
         {
-            if (attachedAnchor != null) return;
+            if (attachedAnchor != null || anchor.GetComponent<Rigidbody2D>() == null) return;
+
             attachedAnchor = anchor;
-            rb.bodyType = RigidbodyType2D.Static;
-            rb.position = anchor.transform.position;
+
+            if (anchorjoint == null)
+            {
+                anchorjoint = rb.gameObject.AddComponent<DistanceJoint2D>();
+            }
+            
+            anchorjoint.connectedBody = anchor.GetComponent<Rigidbody2D>();
+            anchorjoint.autoConfigureDistance = false;
+            anchorjoint.distance = 0f; 
+            anchorjoint.enableCollision = false;
         }
 
         public void DetachFromAnchor()
         {
             if (attachedAnchor == null) return;
+
             attachedAnchor = null;
-            rb.bodyType = RigidbodyType2D.Dynamic;
+
+            if (anchorjoint != null)
+            {
+                Destroy(anchorjoint); // Joint komplett entfernen
+                anchorjoint = null;
+            }
         }
 
         public void UpdateJointForce(float deltaTime, float maxDistance, float overloadDuration)
