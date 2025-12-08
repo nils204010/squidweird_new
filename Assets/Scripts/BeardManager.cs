@@ -12,10 +12,10 @@ public class BeardManager : MonoBehaviour
     public int StrandCount = 5;
     public int segmentCountPerStrand = 30;
     public static float segmentSpacing = 0.3f;
-    public static float dampingRatio = 0.9f;
-    public static float frequency = 15f;
+    public static float dampingRatio = 0.7f;
+    public static float frequency = 10f;
     public int initActSeg = 3;
-    public float pullForce = 15f;
+    public float pullForce = 50f;
 
     [Header("Segment Settings")]
     public static Vector2 segmentSize = new Vector2(0.2f, 0.2f);
@@ -103,7 +103,7 @@ public class BeardManager : MonoBehaviour
                     if (strand.segments[i] != null && strand.segments[i + 1] != null)
                     {
                         strand.segments[i].UpdateCloneLine();
-                        strand.segments[i].UpdateEdgeCollider(strand.segments[i + 1]);
+                        
                     }
                 }
                 
@@ -111,7 +111,6 @@ public class BeardManager : MonoBehaviour
                 if (last != null)
                 {
                     last.UpdateCloneLine();
-                    last.UpdateEdgeCollider(null);
                 }
             }
         }
@@ -357,6 +356,15 @@ public class BeardManager : MonoBehaviour
     if (clones == null)
         clones = new List<Strand>();
     clones.Add(clone);
+    
+    GameObject bridgeObj = new GameObject($"BridgeCollider_{strandIndex}");
+    var bcg = bridgeObj.AddComponent<BridgeColliderGenerator>();
+
+    Transform[] segs = new Transform[clone.segments.Length];
+    for (int i = 0; i < clone.segments.Length; i++)
+        segs[i] = clone.segments[i].rb.transform;
+
+    bcg.segmentTransforms = segs;
 }
 
 
@@ -588,9 +596,7 @@ public class BeardManager : MonoBehaviour
 
             // SpringJoint erstellen
             if (visible && previous != null) AddJoint();
-
-            // EdgeCollider automatisch erstellen
-            SetupEdgeCollider(previous);
+            
         }
 
         private void AddJoint()
@@ -605,33 +611,6 @@ public class BeardManager : MonoBehaviour
             joint.frequency = frequency;
         }
         
-        private void SetupEdgeCollider(Rigidbody2D previousSegment)
-        {
-            if (previousSegment == null) return;
-
-            edgeCollider = rb.gameObject.AddComponent<EdgeCollider2D>();
-            edgeCollider.isTrigger = false;
-
-            Vector2[] points = new Vector2[2];
-            points[0] = rb.transform.InverseTransformPoint(previousSegment.position);
-            points[1] = Vector2.zero;
-            edgeCollider.points = points;
-
-            edgeCollider.gameObject.layer = rb.gameObject.layer;
-        }
-
-        
-        public void UpdateEdgeCollider(BeardSegment nextSegment = null)
-        {
-            if (edgeCollider == null || connectedBody == null) return;
-
-            Vector2 start = rb.transform.InverseTransformPoint(connectedBody.position);
-            Vector2 end = nextSegment != null ? rb.transform.InverseTransformPoint(nextSegment.rb.position) : Vector2.zero;
-
-            edgeCollider.points = new Vector2[] { start, end };
-        }
-
-
 
         private void RemoveJoint()
         {
@@ -729,9 +708,7 @@ public class BeardManager : MonoBehaviour
             lr.SetPosition(1, joint.connectedBody.position);
 
             UpdateLineColor(maxDistance);
-
-            // EdgeCollider mitbewegen
-            UpdateEdgeCollider();
+            
         }
 
         public void UpdateCloneLine()
@@ -740,8 +717,7 @@ public class BeardManager : MonoBehaviour
 
             lr.SetPosition(0, rb.position);
             lr.SetPosition(1, joint.connectedBody.position);
-
-            UpdateEdgeCollider();
+            
         }
 
         
@@ -771,8 +747,8 @@ public class BeardManager : MonoBehaviour
             joint.connectedBody = connectedBody;
             joint.autoConfigureConnectedAnchor = false;
             joint.distance = segmentSpacing;
-            joint.dampingRatio = dampingRatio;
-            joint.frequency = frequency * 10;
+            joint.dampingRatio = 1;
+            joint.frequency = frequency * 100;
         }
         
 
@@ -788,5 +764,34 @@ public class BeardManager : MonoBehaviour
         public BeardSegment[] segments;
         public int activeSegmentIndex = 0;
         public BeardSegment activeSegment => segments[activeSegmentIndex];
+    }
+}
+
+[RequireComponent(typeof(EdgeCollider2D))]
+public class BridgeColliderGenerator : MonoBehaviour
+{
+    [Header("Zu befüllende Segmente (BeardSegment[])")]
+    public Transform[] segmentTransforms;
+
+    private EdgeCollider2D edge;
+
+    void Awake()
+    {
+        edge = GetComponent<EdgeCollider2D>();
+        edge.edgeRadius = 0.05f;        // Dicke der begehbaren Fläche
+        edge.isTrigger = false;         // Muss solide sein
+    }
+
+    void LateUpdate()
+    {
+        if (segmentTransforms == null || segmentTransforms.Length < 2)
+            return;
+
+        Vector2[] points = new Vector2[segmentTransforms.Length];
+
+        for (int i = 0; i < segmentTransforms.Length; i++)
+            points[i] = segmentTransforms[i].position;
+
+        edge.points = points;
     }
 }
