@@ -33,6 +33,9 @@ public class BeardManager : MonoBehaviour
     public float maxStretch = 3f;
     public float jointOverloadDuration = 2f;
 
+    [Header("Swing Settings")]
+    public float swingForce = 15f; 
+
     // ==============================
     // Private Fields
     // ==============================
@@ -64,6 +67,8 @@ public class BeardManager : MonoBehaviour
         HandlePullForce();
         HandleDetachInput();
         HandleDetachAllInput();
+
+        HandleSwingInput();
 
         // Joint-Breaking prüfen
         foreach (var strand in strands)
@@ -293,6 +298,32 @@ public class BeardManager : MonoBehaviour
                     segment.DetachFromAnchor();
                 }
             }
+        }
+    }
+
+    private void HandleSwingInput()
+    {
+        // Get the active segment of the active strand
+        BeardSegment activeSeg = strands[activeStrandIndex].activeSegment;
+
+        // Only swing if attached to an anchor
+        if (!activeSeg.IsAttached) return;
+
+        // Direction from anchor to player (pendulum vector)
+        Vector2 anchorPos = activeSeg.attachedAnchor.transform.position;
+        Vector2 pendulumDir = (playerRb.position - anchorPos).normalized;
+
+        // Tangent direction to the swing (perpendicular to pendulum)
+        Vector2 tangent = new Vector2(-pendulumDir.y, pendulumDir.x);
+
+        // Apply force along tangent based on input
+        float input = 0f;
+        if (Input.GetKey(KeyCode.A)) input = -1f;
+        if (Input.GetKey(KeyCode.D)) input = 1f;
+
+        if (input != 0f)
+        {
+            playerRb.AddForce(tangent * input * swingForce, ForceMode2D.Force);
         }
     }
 
