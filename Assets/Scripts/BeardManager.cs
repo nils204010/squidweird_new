@@ -543,7 +543,7 @@ public class BeardManager : MonoBehaviour
         private float distance;
         private SpringJoint2D joint;
         public GameObject attachedAnchor;
-        private DistanceJoint2D anchorjoint;
+        private FixedJoint2D anchorjoint;
 
         private float overloadTimer = 0f;
 
@@ -580,8 +580,8 @@ public class BeardManager : MonoBehaviour
 
             lr = segObj.AddComponent<LineRenderer>();
             lr.positionCount = 2;
-            lr.startWidth = 0.02f;
-            lr.endWidth = 0.02f;
+            lr.startWidth = 0.1f;
+            lr.endWidth = 0.1f;
             lr.enabled = visible;
             lr.material = new Material(Shader.Find("Sprites/Default"));
             lr.startColor = Color.black;
@@ -651,12 +651,11 @@ public class BeardManager : MonoBehaviour
 
             if (anchorjoint == null)
             {
-                anchorjoint = rb.gameObject.AddComponent<DistanceJoint2D>();
+                anchorjoint = rb.gameObject.AddComponent<FixedJoint2D>();
+                this.rb.position = anchor.transform.position;
             }
             
             anchorjoint.connectedBody = anchor.GetComponent<Rigidbody2D>();
-            anchorjoint.autoConfigureDistance = false;
-            anchorjoint.distance = 0f; 
             anchorjoint.enableCollision = false;
         }
 
