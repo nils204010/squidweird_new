@@ -22,9 +22,9 @@ public class BeardManager : MonoBehaviour
 
     [Header("Segment Settings")]
     public static Vector2 segmentSize = new Vector2(0.2f, 0.2f);
-    public static Color segmentColor = Color.saddleBrown;
-    public Color actStrandColor = Color.brown;
-    public Color actSegColor = Color.red;
+    public static Color segmentColor = Color.cornflowerBlue;
+    public Color actStrandColor = Color.blue;
+    public Color actSegColor = Color.blueViolet;
     public static Color invisibleColor = Color.clear;
     public static float segmentMass = 1f;
     public static float segmentGravityScale = 1f;
@@ -755,7 +755,7 @@ public class BeardManager : MonoBehaviour
             stress = Mathf.Clamp01(stress);
 
             // Grün = entspannt, Rot = stark gestresst
-            Color c = Color.Lerp(Color.green, Color.red, stress);
+            Color c = Color.Lerp(Color.cornflowerBlue, Color.red, stress);
 
             lr.startColor = c;
             lr.endColor = c;
