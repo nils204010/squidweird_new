@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine;
+using System.Linq;
+
 
 public class BeardManager : MonoBehaviour
 {
@@ -364,7 +366,30 @@ public class BeardManager : MonoBehaviour
     for (int i = 0; i < clone.segments.Length; i++)
         segs[i] = clone.segments[i].rb.transform;
 
-    bcg.segmentTransforms = segs;
+    var result = new List<Transform>();
+
+    bool firstHiddenAdded = false;
+
+    for (int i = 0; i < clone.segments.Length; i++)
+    {
+        var seg = clone.segments[i];
+
+        if (seg.visible)
+        {
+            result.Add(seg.rb.transform);
+        }
+        else
+        {
+            if (!firstHiddenAdded)
+            {
+                result.Add(seg.rb.transform); 
+                firstHiddenAdded = true;
+            }
+        }
+    }
+
+    bcg.segmentTransforms = result.ToArray();
+
 }
 
 
@@ -786,11 +811,17 @@ public class BridgeColliderGenerator : MonoBehaviour
         if (segmentTransforms == null || segmentTransforms.Length < 2)
             return;
 
+        // lokaler Punkt-Puffer
         Vector2[] points = new Vector2[segmentTransforms.Length];
 
         for (int i = 0; i < segmentTransforms.Length; i++)
-            points[i] = segmentTransforms[i].position;
-
+        {
+            // von world space → in collider-lokalen space umrechnen
+            points[i] = transform.InverseTransformPoint(segmentTransforms[i].position);
+        }
+        
         edge.points = points;
+        
     }
+
 }
