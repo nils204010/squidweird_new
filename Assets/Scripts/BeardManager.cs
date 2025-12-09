@@ -17,6 +17,7 @@ public class BeardManager : MonoBehaviour
     public static float dampingRatio = 0.7f;
     public static float frequency = 10f;
     public int initActSeg = 3;
+    public int minimumSegs = 3;
     public float pullForce = 50f;
 
     [Header("Segment Settings")]
@@ -82,7 +83,7 @@ public class BeardManager : MonoBehaviour
             for (int i = 0; i < strand.segments.Length; i++)
             {
                 
-                if (i > 0 && i < strand.activeSegmentIndex)
+                if (i > minimumSegs && i < strand.activeSegmentIndex)
                 {
                     strand.segments[i].UpdateJointForce(
                         Time.deltaTime,
@@ -457,7 +458,7 @@ public class BeardManager : MonoBehaviour
 
         HandleKey(KeyCode.S, ref sTimer, () =>
         {
-            if (strand.activeSegmentIndex > 1)
+            if (strand.activeSegmentIndex > minimumSegs)
             {
                 BeardSegment oldActive = strand.activeSegment;
                 bool wasAttached = oldActive.IsAttached;
@@ -544,7 +545,7 @@ public class BeardManager : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.C))
         {
-            BreakAtIndex(activeStrandIndex, 1);
+            BreakAtIndex(activeStrandIndex, minimumSegs);
         }
     }
 
