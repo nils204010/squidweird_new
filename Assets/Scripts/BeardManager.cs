@@ -245,7 +245,6 @@ public class BeardManager : MonoBehaviour
             {
                 BeardSegment seg = strand.segments[j];
                 seg.sr.color = seg.visible ? segmentColor : invisibleColor;
-                seg.sr.sortingOrder = 50 + j;
             }
         }
 
@@ -256,7 +255,6 @@ public class BeardManager : MonoBehaviour
             BeardSegment seg = activeStrand.segments[j];
             if (seg.visible)
                 seg.sr.color = actStrandColor;
-            seg.sr.sortingOrder = 100 + j;
         }
 
         BeardSegment active = activeStrand.segments[activeStrand.activeSegmentIndex];
@@ -655,6 +653,9 @@ public class BeardManager : MonoBehaviour
             lr.material = manager.squidMaterial;
             lr.startColor = Color.black;
             lr.endColor = Color.black;
+            
+            sr.sortingOrder = 199;
+            lr.sortingOrder = 198;
 
             CircleCollider2D col = segObj.AddComponent<CircleCollider2D>();
             col.radius = 2f * Mathf.Max(segmentSize.x, segmentSize.y);
