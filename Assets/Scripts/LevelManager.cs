@@ -6,6 +6,8 @@ public class LevelManager : MonoBehaviour
     public GameObject scriptHolder;           // Canvas oder UI-Element
     public Camera cam;
     public GameObject player;
+    [SerializeField] private Transform transportBox;
+    [SerializeField] private Transform boxRespawn;
 
     private bool triggered = false;           // verhindert mehrfaches Auslösen
 
@@ -35,6 +37,12 @@ public class LevelManager : MonoBehaviour
             Debug.Log("Player entered!");
             ShowCanvas();        
         }
+
+        if (!triggered && other.CompareTag("TransportBox"))
+        {
+            Debug.Log("Box entered!");
+            RespawnBox();        
+        }
     }
 
     public void ShowCanvas()
@@ -52,5 +60,18 @@ public class LevelManager : MonoBehaviour
         // Spieler-Script deaktivieren
         var script = player.GetComponent<BeardVisualizer2D_GrapplePhysics>();
         if (script != null) script.enabled = false;
+    }
+
+    public void RespawnBox()
+    {
+        if (transportBox == null || boxRespawn == null) return;
+        Rigidbody2D rb = transportBox.GetComponent<Rigidbody2D>();
+
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = 0f;
+        rb.Sleep();
+        transportBox.transform.rotation = Quaternion.identity;
+        transportBox.position = boxRespawn.position;
+
     }
 }
