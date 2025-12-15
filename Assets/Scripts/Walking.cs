@@ -6,14 +6,16 @@ public class Walking : MonoBehaviour
     public float maxMoveSpeed = 6f;
     public float brakeForce = 80f;
     public float jumpForce = 7f;
+    public float childForceMultiplier = 0.7f;
 
     public Rigidbody2D rb;
-    public Transform groundCheck;       // Empty GameObject am Fuß
+    public Transform groundCheck;       
     public Vector2 groundCheckSize = new Vector2(0.8f, 0.1f);
-    public LayerMask groundLayer;       // Nur Layer "Boden" wird geprüft
+    public LayerMask groundLayer;       
 
     private bool isGrounded = false;
     private float moveInput;
+    
 
     void Update()
     {
@@ -21,9 +23,26 @@ public class Walking : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Space) && isGrounded)
         {
-            rb.AddForce(new Vector2(0, jumpForce), ForceMode2D.Impulse);
+            // Parent springen lassen (linearVelocity direkt setzen)
+            Vector2 parentVelocity = rb.linearVelocity;
+            parentVelocity.y = jumpForce;
+            rb.linearVelocity = parentVelocity;
+
+            // Alle Kinder mit Rigidbody2D
+            Rigidbody2D[] childRigidbodies = GetComponentsInChildren<Rigidbody2D>();
+            foreach (Rigidbody2D childRb in childRigidbodies)
+            {
+                if (childRb != rb)  // Parent überspringen
+                {
+                    Vector2 v = childRb.linearVelocity;
+                    v.y = jumpForce * childForceMultiplier;
+                    childRb.linearVelocity = v;
+                }
+            }
         }
     }
+
+
 
     void FixedUpdate()
     {
@@ -49,7 +68,6 @@ public class Walking : MonoBehaviour
         }
     }
 
-    // Optional: Visualisierung im Editor
     private void OnDrawGizmosSelected()
     {
         if (groundCheck != null)

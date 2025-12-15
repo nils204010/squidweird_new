@@ -11,9 +11,10 @@ public class BeardManager : MonoBehaviour
     // Settings
     // ==============================
     [Header("Settings")]
+    public Rigidbody2D playerRb;
     public int StrandCount = 5;
     public int segmentCountPerStrand = 30;
-    public static float segmentSpacing = 0.3f;
+    public static float segmentSpacing = 0.6f;
     public static float dampingRatio = 0.7f;
     public static float frequency = 10f;
     public int initActSeg = 3;
@@ -21,9 +22,10 @@ public class BeardManager : MonoBehaviour
     public float pullForce = 50f;
 
     [Header("Segment Settings")]
-    public static Vector2 segmentSize = new Vector2(0.2f, 0.2f);
-    public static Color segmentColor = Color.saddleBrown;
-    public Color actStrandColor = Color.brown;
+    public float lineMultiplier = 1.2f;
+    public static Vector2 segmentSize = new Vector2(0.4f, 0.4f);
+    public static Color segmentColor = Color.mediumPurple;
+    public Color actStrandColor = Color.purple;
     public Color actSegColor = Color.red;
     public static Color invisibleColor = Color.clear;
     public static float segmentMass = 1f;
@@ -32,7 +34,6 @@ public class BeardManager : MonoBehaviour
 
     [Header("Anchor Settings")]
     public LayerMask anchorLayer;
-    public LayerMask transportBoxLayer;
 
     [Header("Breaking Settings")]
     public float maxStretch = 3f;
@@ -40,12 +41,21 @@ public class BeardManager : MonoBehaviour
     
     [Header("Clone Settings")]
     public LayerMask bridgeLayer;
+    
+    
+    [Header("Custom Sprites")]
+    public Sprite spriteLong;   // erstes Bild
+    public Sprite spriteTip;    // zweites Bild
+    public Sprite spriteNode;   // drittes Bild
+    public Material squidMaterial;
+
+    
 
     // ==============================
     // Private Fields
     // ==============================
     private Strand[] strands;
-    private Rigidbody2D playerRb;
+    
     private int activeStrandIndex = 0;
     
     //Clones
@@ -56,6 +66,7 @@ public class BeardManager : MonoBehaviour
     // ==============================
     private void Start()
     {
+        
         playerRb = GetComponent<Rigidbody2D>();
         if (!playerRb)
         {
@@ -69,12 +80,12 @@ public class BeardManager : MonoBehaviour
 
     private void Update()
     {
+        HandleCut();
+        HandlePullForce();
+        HandleSegmentSwitchWithKeepingAnchor();
+        HandleSegmentSwitch();
         UpdateInvisibleSegments();
         HandleStrandSwitch();
-        HandleSegmentSwitch();
-        HandleSegmentSwitchWithKeepingAnchor();
-        HandlePullForce();
-        HandleCut();
         HandleDetachInput();
         HandleDetachAllInput();
 
@@ -93,6 +104,7 @@ public class BeardManager : MonoBehaviour
                 }
                 
                 strand.segments[i].UpdateLine(segmentSpacing * maxStretch);
+                strand.segments[i].UpdateSegmentLineWidth(segmentSize.x * lineMultiplier);
 
             }
         }
@@ -117,9 +129,6 @@ public class BeardManager : MonoBehaviour
                 }
             }
         }
-
-        
-
     }
     
     void FixedUpdate()
@@ -153,7 +162,10 @@ public class BeardManager : MonoBehaviour
     private void GenerateBeard()
     {
         strands = new Strand[StrandCount];
-        Sprite circleSprite = GenerateCircleSprite();
+        //Sprite circleSprite = GenerateCircleSprite();
+        // dein Sprite für normale Segmente
+        Sprite segmentSprite = spriteNode;
+
 
         for (int i = 0; i < StrandCount; i++)
         {
@@ -169,15 +181,17 @@ public class BeardManager : MonoBehaviour
             {
                 Vector2 spawnPos = startPos + Vector2.down * (j * segmentSpacing);
                 BeardSegment segment = new BeardSegment(
-                    position: spawnPos,
-                    previous: previous,
-                    strandIndex: i,
-                    segmentIndex: j,
-                    sprite: circleSprite,
-                    visible: true,
-                    beardLayer: beardLayer,
-                    manager: this
+                    spawnPos,
+                    previous,
+                    i,
+                    j,
+                    segmentSprite,
+                    true,
+                    beardLayer,
+                    this
                 );
+
+
 
                 strand.segments[j] = segment;
                 previous = segment.rb;
@@ -194,6 +208,7 @@ public class BeardManager : MonoBehaviour
         }
     }
 
+    /*
     private Sprite GenerateCircleSprite(int pixels = 32)
     {
         Texture2D tex = new Texture2D(pixels, pixels, TextureFormat.ARGB32, false);
@@ -213,6 +228,7 @@ public class BeardManager : MonoBehaviour
         tex.Apply();
         return Sprite.Create(tex, new Rect(0, 0, pixels, pixels), new Vector2(0.5f, 0.5f), pixels);
     }
+    */
 
     // ==============================
     // Strand & Segment Updates
@@ -227,7 +243,6 @@ public class BeardManager : MonoBehaviour
             {
                 BeardSegment seg = strand.segments[j];
                 seg.sr.color = seg.visible ? segmentColor : invisibleColor;
-                seg.sr.sortingOrder = 50 + j;
             }
         }
 
@@ -238,11 +253,33 @@ public class BeardManager : MonoBehaviour
             BeardSegment seg = activeStrand.segments[j];
             if (seg.visible)
                 seg.sr.color = actStrandColor;
-            seg.sr.sortingOrder = 100 + j;
         }
 
-        activeStrand.segments[activeStrand.activeSegmentIndex].sr.color = actSegColor;
+        BeardSegment active = activeStrand.segments[activeStrand.activeSegmentIndex];
+        active.sr.color = actSegColor;
+        active.sr.sprite = spriteTip;
+        UpdateActiveSegmentSprite(activeStrand);
+
     }
+    
+    public void UpdateActiveSegmentSprite(Strand strand)
+    {
+        for (int i = 0; i < strand.segments.Length; i++)
+        {
+            BeardSegment seg = strand.segments[i];
+
+            if (i == strand.activeSegmentIndex)
+            {
+                seg.sr.sprite = spriteTip;
+            }
+            else
+            {
+                seg.sr.sprite = spriteNode; // du musst das speichern!
+            }
+        }
+    }
+
+
 
     private void UpdateInvisibleSegments()
     {
@@ -255,14 +292,27 @@ public class BeardManager : MonoBehaviour
                 BeardSegment seg = strand.segments[j];
                 if (!seg.visible)
                 {
+                    // Vorheriges Segment
                     Rigidbody2D prev = j == 0 ? playerRb : strand.segments[j - 1].rb;
+
+                    // Richtung zum Mauszeiger
                     Vector2 dir = (mousePos - prev.position).normalized;
-                    seg.rb.position = prev.position + dir * segmentSpacing;
+
+                    // Zielposition berechnen
+                    Vector2 targetPos = prev.position + dir * segmentSpacing;
+
+                    // Rigidbody korrekt bewegen
+                    seg.rb.MovePosition(targetPos);
+
+                    // Velocity zurücksetzen
                     seg.rb.linearVelocity = Vector2.zero;
+                    seg.rb.angularVelocity = 0f;
                 }
             }
         }
     }
+
+
 
 
     // ==============================
@@ -294,7 +344,7 @@ public class BeardManager : MonoBehaviour
     Strand clone = new Strand();
     clone.segments = new BeardSegment[original.segments.Length];
 
-    Sprite circleSprite = GenerateCircleSprite();
+    Sprite circleSprite = spriteNode;
 
     for (int i = 0; i < original.segments.Length; i++)
     {
@@ -582,6 +632,9 @@ public class BeardManager : MonoBehaviour
             this.visible = visible;
 
             GameObject segObj = new GameObject($"BeardSegment_{strandIndex}_{segmentIndex}");
+            // WICHTIG: Als Kind setzen
+            segObj.transform.parent = manager.transform;
+            
             segObj.transform.position = position;
 
             // Layer aus Mask
@@ -598,6 +651,7 @@ public class BeardManager : MonoBehaviour
             rb.mass = segmentMass;
             rb.gravityScale = segmentGravityScale;
             rb.bodyType = visible ? RigidbodyType2D.Dynamic : RigidbodyType2D.Kinematic;
+            rb.constraints &= ~RigidbodyConstraints2D.FreezeAll;
 
             sr = segObj.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
@@ -606,12 +660,16 @@ public class BeardManager : MonoBehaviour
 
             lr = segObj.AddComponent<LineRenderer>();
             lr.positionCount = 2;
-            lr.startWidth = 0.1f;
-            lr.endWidth = 0.1f;
+            float initialWidth = segmentSize.x;
+            lr.startWidth = initialWidth;
+            lr.endWidth = initialWidth;
             lr.enabled = visible;
-            lr.material = new Material(Shader.Find("Sprites/Default"));
+            lr.material = manager.squidMaterial;
             lr.startColor = Color.black;
             lr.endColor = Color.black;
+            
+            sr.sortingOrder = 199;
+            lr.sortingOrder = 198;
 
             CircleCollider2D col = segObj.AddComponent<CircleCollider2D>();
             col.radius = 2f * Mathf.Max(segmentSize.x, segmentSize.y);
@@ -650,10 +708,11 @@ public class BeardManager : MonoBehaviour
         public void ShowSeg()
         {
             if (visible) return;
-            visible = true;
+            
             rb.bodyType = RigidbodyType2D.Dynamic;
             sr.color = segmentColor;
             lr.enabled = true;
+            visible = true;
 
             AddJoint();
         }
@@ -755,7 +814,7 @@ public class BeardManager : MonoBehaviour
             stress = Mathf.Clamp01(stress);
 
             // Grün = entspannt, Rot = stark gestresst
-            Color c = Color.Lerp(Color.green, Color.red, stress);
+            Color c = Color.Lerp(Color.mediumPurple, Color.red, stress);
 
             lr.startColor = c;
             lr.endColor = c;
@@ -775,6 +834,23 @@ public class BeardManager : MonoBehaviour
             joint.dampingRatio = 1;
             joint.frequency = frequency * 100;
         }
+        
+        public void UpdateSegmentLineWidth(float initialWidth)
+        {
+            int active = manager.strands[strandIndex].activeSegmentIndex;
+            if (active <= 0) active = 1;
+
+            float startWidth = initialWidth - ((segmentIndex - 1) * 0.3f / active);
+            float endWidth = initialWidth - (segmentIndex * 0.3f / active);
+
+            // nicht negativ werden lassen
+            if (startWidth < 0.05f) startWidth = 0.05f;
+            if (endWidth < 0.05f) endWidth = 0.05f;
+
+            lr.startWidth = endWidth;
+            lr.endWidth   = startWidth;
+        }
+
         
 
 
