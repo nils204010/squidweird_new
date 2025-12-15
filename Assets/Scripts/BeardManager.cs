@@ -66,6 +66,7 @@ public class BeardManager : MonoBehaviour
     // ==============================
     private void Start()
     {
+        
         playerRb = GetComponent<Rigidbody2D>();
         if (!playerRb)
         {
@@ -79,12 +80,12 @@ public class BeardManager : MonoBehaviour
 
     private void Update()
     {
+        HandleCut();
+        HandlePullForce();
+        HandleSegmentSwitchWithKeepingAnchor();
+        HandleSegmentSwitch();
         UpdateInvisibleSegments();
         HandleStrandSwitch();
-        HandleSegmentSwitch();
-        HandleSegmentSwitchWithKeepingAnchor();
-        HandlePullForce();
-        HandleCut();
         HandleDetachInput();
         HandleDetachAllInput();
 
@@ -128,9 +129,6 @@ public class BeardManager : MonoBehaviour
                 }
             }
         }
-
-        
-
     }
     
     void FixedUpdate()
@@ -294,14 +292,27 @@ public class BeardManager : MonoBehaviour
                 BeardSegment seg = strand.segments[j];
                 if (!seg.visible)
                 {
+                    // Vorheriges Segment
                     Rigidbody2D prev = j == 0 ? playerRb : strand.segments[j - 1].rb;
+
+                    // Richtung zum Mauszeiger
                     Vector2 dir = (mousePos - prev.position).normalized;
-                    seg.rb.position = prev.position + dir * segmentSpacing;
+
+                    // Zielposition berechnen
+                    Vector2 targetPos = prev.position + dir * segmentSpacing;
+
+                    // Rigidbody korrekt bewegen
+                    seg.rb.MovePosition(targetPos);
+
+                    // Velocity zurücksetzen
                     seg.rb.linearVelocity = Vector2.zero;
+                    seg.rb.angularVelocity = 0f;
                 }
             }
         }
     }
+
+
 
 
     // ==============================
@@ -621,6 +632,9 @@ public class BeardManager : MonoBehaviour
             this.visible = visible;
 
             GameObject segObj = new GameObject($"BeardSegment_{strandIndex}_{segmentIndex}");
+            // WICHTIG: Als Kind setzen
+            segObj.transform.parent = manager.transform;
+            
             segObj.transform.position = position;
 
             // Layer aus Mask
@@ -694,10 +708,11 @@ public class BeardManager : MonoBehaviour
         public void ShowSeg()
         {
             if (visible) return;
-            visible = true;
+            
             rb.bodyType = RigidbodyType2D.Dynamic;
             sr.color = segmentColor;
             lr.enabled = true;
+            visible = true;
 
             AddJoint();
         }
