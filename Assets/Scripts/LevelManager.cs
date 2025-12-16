@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using System.Collections;
 
 public class LevelManager : MonoBehaviour
 {
@@ -8,6 +9,7 @@ public class LevelManager : MonoBehaviour
     public GameObject player;
     [SerializeField] private Transform transportBox;
     [SerializeField] private Transform boxRespawn;
+    public GameObject respawnPrefab;
 
     private bool triggered = false;           // verhindert mehrfaches Auslösen
 
@@ -62,16 +64,30 @@ public class LevelManager : MonoBehaviour
         if (script != null) script.enabled = false;
     }
 
-    public void RespawnBox()
+
+
+    private void RespawnBox()
     {
-        if (transportBox == null || boxRespawn == null) return;
+        StartCoroutine(RespawnBoxRoutine());
+    }
+
+    IEnumerator RespawnBoxRoutine()
+    {
+        if (transportBox == null || boxRespawn == null) yield break;
         Rigidbody2D rb = transportBox.GetComponent<Rigidbody2D>();
 
+        respawnPrefab.SetActive(true);
+
+        yield return new WaitForSeconds(0.5f);
+        
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = 0f;
         rb.Sleep();
         transportBox.transform.rotation = Quaternion.identity;
         transportBox.position = boxRespawn.position;
 
+        yield return new WaitForSeconds(0.5f);
+
+        respawnPrefab.SetActive(false);
     }
 }
