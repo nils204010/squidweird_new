@@ -1,0 +1,455 @@
+fileFormatVersion: 2
+guid: ae5a712b1b0090e478aa6d40a64d7da6
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 5114192435497269254
+    second: Front_cloud_1920_0
+  - first:
+      213: 5377105504598126588
+    second: Front_cloud_1920_1
+  - first:
+      213: 830446547556501098
+    second: Front_cloud_1920_2
+  - first:
+      213: -9065134550574300656
+    second: Front_cloud_1920_3
+  - first:
+      213: 816680710462967080
+    second: Front_cloud_1920_4
+  - first:
+      213: 2790411901251007612
+    second: Front_cloud_1920_5
+  - first:
+      213: -5003625632894880046
+    second: Front_cloud_1920_6
+  - first:
+      213: 4802068675306898951
+    second: Front_cloud_1920_7
+  - first:
+      213: 1271140883951127191
+    second: Front_cloud_1920_8
+  - first:
+      213: 59791296077873734
+    second: Front_cloud_1920_9
+  - first:
+      213: -1669961528316122813
+    second: Front_cloud_1920_10
+  - first:
+      213: -1882091413860963851
+    second: Front_cloud_1920_11
+  - first:
+      213: 6936426595139204644
+    second: Front_cloud_1920_12
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Front_cloud_1920_0
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 250
+        width: 185
+        height: 100
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 608fdc68ce249f640800000000000000
+      internalID: 5114192435497269254
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Front_cloud_1920_1
+      rect:
+        serializedVersion: 2
+        x: 1007
+        y: 283
+        width: 74
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cff6e51a7f05f9a40800000000000000
+      internalID: 5377105504598126588
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Front_cloud_1920_2
+      rect:
+        serializedVersion: 2
+        x: 1357
+        y: 268
+        width: 144
+        height: 71
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a660e003cb6568b00800000000000000
+      internalID: 830446547556501098
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Front_cloud_1920_3
+      rect:
+        serializedVersion: 2
+        x: 1640
+        y: 209
+        width: 193
+        height: 115
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01206e7c72c223280800000000000000
+      internalID: -9065134550574300656
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Front_cloud_1920_4
+      rect:
+        serializedVersion: 2
+        x: 1814
+        y: 287
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 82d0f0a77ce655b00800000000000000
+      internalID: 816680710462967080
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Front_cloud_1920_5
+      rect:
+        serializedVersion: 2
+        x: 338
+        y: 233
+        width: 66
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c74b61707d889b620800000000000000
+      internalID: 2790411901251007612
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Front_cloud_1920_6
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 236
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d6f24a4ffc8f8ab0800000000000000
+      internalID: -5003625632894880046
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Front_cloud_1920_7
+      rect:
+        serializedVersion: 2
+        x: 799
+        y: 164
+        width: 198
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 706c2ba840064a240800000000000000
+      internalID: 4802068675306898951
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Front_cloud_1920_8
+      rect:
+        serializedVersion: 2
+        x: 68
+        y: 158
+        width: 83
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79a026f26eff3a110800000000000000
+      internalID: 1271140883951127191
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Front_cloud_1920_9
+      rect:
+        serializedVersion: 2
+        x: 1214
+        y: 174
+        width: 60
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 642c163fddb64d000800000000000000
+      internalID: 59791296077873734
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Front_cloud_1920_10
+      rect:
+        serializedVersion: 2
+        x: 1688
+        y: 168
+        width: 15
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 349262c76da13d8e0800000000000000
+      internalID: -1669961528316122813
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Front_cloud_1920_11
+      rect:
+        serializedVersion: 2
+        x: 1703
+        y: 170
+        width: 15
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f92102b4d771e5e0800000000000000
+      internalID: -1882091413860963851
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Front_cloud_1920_12
+      rect:
+        serializedVersion: 2
+        x: 434
+        y: 129
+        width: 94
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42638ddcc33234060800000000000000
+      internalID: 6936426595139204644
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Front_cloud_1920_0: 5114192435497269254
+      Front_cloud_1920_1: 5377105504598126588
+      Front_cloud_1920_10: -1669961528316122813
+      Front_cloud_1920_11: -1882091413860963851
+      Front_cloud_1920_12: 6936426595139204644
+      Front_cloud_1920_2: 830446547556501098
+      Front_cloud_1920_3: -9065134550574300656
+      Front_cloud_1920_4: 816680710462967080
+      Front_cloud_1920_5: 2790411901251007612
+      Front_cloud_1920_6: -5003625632894880046
+      Front_cloud_1920_7: 4802068675306898951
+      Front_cloud_1920_8: 1271140883951127191
+      Front_cloud_1920_9: 59791296077873734
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
