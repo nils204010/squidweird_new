@@ -6,7 +6,7 @@ public class MainMenu : MonoBehaviour
     
     public void PlayGame()
     {
-        SceneManager.LoadScene("Test_Level_1");
+        SceneManager.LoadScene("Arraytest");
     }
 
     public void QuitGame()
