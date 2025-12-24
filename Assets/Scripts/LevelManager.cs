@@ -105,12 +105,12 @@ public class LevelManager : MonoBehaviour
                 {
                     if (!menuCanvas.activeSelf)
                     {
-                        if (Input.GetKeyDown(KeyCode.Escape))
+                        //if (Input.GetKeyDown(KeyCode.Escape))
                             loadMenuCanvas();
                     }
                     else
                     {
-                        if (Input.GetKeyDown(KeyCode.Escape))
+                        //if (Input.GetKeyDown(KeyCode.Escape))
                             leaveMenuCanvas();
                     }
                 }
