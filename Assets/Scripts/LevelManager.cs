@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using System.Collections;
-using UnityEngine.EventSystems;
 
 public class LevelManager : MonoBehaviour
 {
@@ -11,9 +10,6 @@ public class LevelManager : MonoBehaviour
     [SerializeField] private Transform transportBox;
     [SerializeField] private Transform boxRespawn;
     public GameObject respawnPrefab;
-
-    public GameObject menuCanvas;
-    public GameObject controlCanvas;
 
     private bool triggered = false;           // verhindert mehrfaches Auslösen
 
@@ -94,53 +90,4 @@ public class LevelManager : MonoBehaviour
 
         respawnPrefab.SetActive(false);
     }
-
-
-
-
-    //Menu Canvas
-        void Update()
-        {
-            if (Input.GetKeyDown(KeyCode.Escape))
-                {
-                    if (!menuCanvas.activeSelf)
-                    {
-                        //if (Input.GetKeyDown(KeyCode.Escape))
-                            loadMenuCanvas();
-                    }
-                    else
-                    {
-                        //if (Input.GetKeyDown(KeyCode.Escape))
-                            leaveMenuCanvas();
-                    }
-                }
-        }
-
-        public void loadMenuCanvas()
-        { 
-            Debug.Log("Open Menu");
-            Time.timeScale  = 0f;
-            menuCanvas.SetActive(true);
-            
-        }
-
-        public void leaveMenuCanvas()
-        {   
-            Debug.Log("Close Menu");
-            menuCanvas.SetActive(false);
-            controlCanvas.SetActive(false);
-            Time.timeScale = 1f;
-        }
-
-        public void loadControlCanvas()
-        {   
-            menuCanvas.SetActive(false);
-            controlCanvas.SetActive(true);
-        }
-
-        public void leaveControlCanvas()
-        {
-            controlCanvas.SetActive(false);
-            menuCanvas.SetActive(true);
-        }
 }
