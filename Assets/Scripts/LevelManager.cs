@@ -12,6 +12,9 @@ public class LevelManager : MonoBehaviour
     [SerializeField] private Transform boxRespawn;
     public GameObject respawnPrefab;
 
+    [SerializeField] private Transform playerRespawn;
+    [SerializeField] private GameObject playerRespawnEffect;
+
     public GameObject menuCanvas;
     public GameObject menuButton;
     public GameObject controlCanvas;
@@ -44,8 +47,10 @@ public class LevelManager : MonoBehaviour
         {
             triggered = true;
             Debug.Log("Player entered!");
-            ShowCanvas();
-            menuButton.SetActive(false);        
+            // ShowCanvas();
+            // menuButton.SetActive(false);   
+            RespawnPlayer(); 
+            Debug.Log("Respawned Player!");    
         }
 
         if (!triggered && other.CompareTag("TransportBox"))
@@ -100,6 +105,44 @@ public class LevelManager : MonoBehaviour
     }
 
 
+    public void RespawnPlayer()
+    {
+        StartCoroutine(RespawnPlayerRoutine());
+    }
+
+    IEnumerator RespawnPlayerRoutine()
+    {
+        if (player == null || playerRespawn == null)
+            Debug.Log("Player or PlayerRespawn is null");
+            yield break;
+
+        Rigidbody2D rb = player.GetComponent<Rigidbody2D>();
+        if (rb == null)
+            Debug.Log("Rigidbody2D is null");
+            yield break;
+
+        if (playerRespawnEffect != null)
+            playerRespawnEffect.SetActive(true);
+
+        // kurzer Delay (z. B. für Tod-Animation)
+        yield return new WaitForSeconds(0.5f);
+
+        // Bewegung stoppen
+        rb.linearVelocity = Vector2.zero;
+        rb.angularVelocity = 0f;
+        rb.Sleep();
+
+        // Rotation & Position zurücksetzen
+        player.transform.rotation = Quaternion.identity;
+        player.transform.position = playerRespawn.position;
+        Debug.Log("Player Respawned at: " + playerRespawn.position);
+
+        // kurzer Spawn-Delay
+        yield return new WaitForSeconds(0.5f);
+
+        if (playerRespawnEffect != null)
+            playerRespawnEffect.SetActive(false);
+    }
 
 
     //Menu Canvas
