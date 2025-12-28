@@ -778,7 +778,7 @@ public class BeardManager : MonoBehaviour
             }
         }
 
-        private void BreakJoint()
+        public void BreakJoint()
         {
             Debug.Log($"Joint zwischen {rb.name} und {connectedBody.name} bricht jetzt!");
             manager.BreakAtIndex(strandIndex, segmentIndex);
