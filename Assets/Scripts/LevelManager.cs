@@ -13,6 +13,7 @@ public class LevelManager : MonoBehaviour
     public GameObject respawnPrefab;
 
     public GameObject menuCanvas;
+    public GameObject menuButton;
     public GameObject controlCanvas;
 
     private bool triggered = false;           // verhindert mehrfaches Auslösen
@@ -27,12 +28,14 @@ public class LevelManager : MonoBehaviour
     {
         Time.timeScale = 1f;
         SceneManager.LoadScene("Menu");
+        menuButton.SetActive(true); 
     }
 
     public void NextLevel()
     {
         Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex + 1);
+        menuButton.SetActive(true);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -41,7 +44,8 @@ public class LevelManager : MonoBehaviour
         {
             triggered = true;
             Debug.Log("Player entered!");
-            ShowCanvas();        
+            ShowCanvas();
+            menuButton.SetActive(false);        
         }
 
         if (!triggered && other.CompareTag("TransportBox"))
@@ -121,6 +125,7 @@ public class LevelManager : MonoBehaviour
             Debug.Log("Open Menu");
             Time.timeScale  = 0f;
             menuCanvas.SetActive(true);
+            // menuButton.SetActive(false);
             
         }
 
@@ -130,6 +135,7 @@ public class LevelManager : MonoBehaviour
             menuCanvas.SetActive(false);
             controlCanvas.SetActive(false);
             Time.timeScale = 1f;
+            // menuButton.SetActive(true);
         }
 
         public void loadControlCanvas()
