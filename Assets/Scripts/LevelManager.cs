@@ -56,11 +56,11 @@ public class LevelManager : MonoBehaviour
         // Spiel einfrieren
         Time.timeScale = 0f;
 
-        // Canvas positionieren
-        Vector3 screenCenter = new Vector3(Screen.width / 2f, Screen.height / 2f, 0f);
-        Vector3 worldPos = cam.ScreenToWorldPoint(screenCenter);
-        worldPos.z = 0f;
-        scriptHolder.transform.position = worldPos;
+        // // Canvas positionieren
+        // Vector3 screenCenter = new Vector3(Screen.width / 2f, Screen.height / 2f, 0f);
+        // Vector3 worldPos = cam.ScreenToWorldPoint(screenCenter);
+        // worldPos.z = 0f;
+        // scriptHolder.transform.position = worldPos;
         scriptHolder.SetActive(true);
 
         // Spieler-Script deaktivieren
