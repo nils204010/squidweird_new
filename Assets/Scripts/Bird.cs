@@ -1,95 +1,157 @@
-using System.Collections;
 using UnityEngine;
+using System.Collections;
 
 public class Bird : MonoBehaviour
 {
-    [Header("Movement Settings")]
+    [Header("Movement")]
     public float minSpeed = 2f;
     public float maxSpeed = 5f;
-    public float minPause = 0.5f;
-    public float maxPause = 2f;
-    public float horizontalPadding = 1f; // Spawn außerhalb des Screens
-    public float upperScreenFraction = 5f / 6f;
+
+    [Header("Pause")]
+    public float minPauseTime = 0.5f;
+    public float maxPauseTime = 2f;
+    public float pauseChance = 0.01f;
+
+    [Header("Shit")]
+    public GameObject shitPrefab;
+    public float shitOffsetY = -0.3f;
 
     [Header("References")]
-    public Camera mainCam;
-    public GameObject deathCanvas;      // Canvas für Level-Ende
-    public LayerMask beardLayer;        // Tentakel-Layer
-    public string playerTag = "Player"; // Player-Tag
+    public GameObject deathCanvas;
+    public BirdManager manager;
 
     private float speed;
-    public int direction = 1;          // 1 = rechts, -1 = links
+    private int direction;
     private bool isPaused = false;
+    private Camera cam;
 
-    private void Start()
-    {
-        if (mainCam == null) mainCam = Camera.main;
-        SpawnAtRandomPosition();
-        StartCoroutine(PatrolRoutine());
-    }
+    [Header("Despawn On Hit")]
+    public GameObject despawnTriggerObject; // Das Objekt, das den Bird despawnen lässt
 
-    private void SpawnAtRandomPosition()
+
+    void Start()
     {
-        // Richtung zufällig
-        direction = Random.value > 0.5f ? 1 : -1;
+        cam = Camera.main;
+
         speed = Random.Range(minSpeed, maxSpeed);
+        direction = Random.value < 0.5f ? -1 : 1;
 
-        float camHeight = 2f * mainCam.orthographicSize;
-        float camWidth = camHeight * mainCam.aspect;
-
-        float yMin = mainCam.transform.position.y;
-        float yMax = mainCam.transform.position.y + camHeight * upperScreenFraction;
-
-        float spawnY = Random.Range(yMin, yMax);
-        float spawnX = mainCam.transform.position.x + direction * (camWidth / 2f + horizontalPadding);
-
-        transform.position = new Vector3(spawnX, spawnY, 0f);
-        transform.localScale = new Vector3(direction, 1, 1); // Flip Sprite je nach Richtung
+        Vector3 scale = transform.localScale;
+        scale.x = Mathf.Abs(scale.x) * direction;
+        transform.localScale = scale;
     }
 
-    private IEnumerator PatrolRoutine()
+    void Update()
     {
-        while (true)
-        {
-            if (!isPaused)
-            {
-                transform.Translate(Vector2.right * speed * direction * Time.deltaTime);
-            }
-
-            // Zufällige Pause
-            if (Random.value < 0.01f) // 1% Chance pro Frame
-            {
-                float pauseTime = Random.Range(minPause, maxPause);
-                StartCoroutine(PauseRoutine(pauseTime));
-            }
-
-            yield return null;
-        }
+        Move();
+        CheckDespawn();
     }
 
-    private IEnumerator PauseRoutine(float duration)
+    void Move()
+    {
+        if (isPaused) return;
+
+        transform.position += Vector3.right * direction * speed * Time.deltaTime;
+
+        if (Random.value < pauseChance)
+            StartCoroutine(PauseRoutine());
+    }
+
+    IEnumerator PauseRoutine()
     {
         isPaused = true;
-        yield return new WaitForSeconds(duration);
+
+        SpawnShit();
+
+        yield return new WaitForSeconds(Random.Range(minPauseTime, maxPauseTime));
+
+        // zufällige Richtungsänderung
+        if (Random.value < 0.5f)
+        {
+            direction *= -1;
+            Vector3 scale = transform.localScale;
+            scale.x *= -1;
+            transform.localScale = scale;
+        }
+
         isPaused = false;
     }
 
-    private void OnTriggerEnter2D(Collider2D other)
+    void SpawnShit()
     {
-        if (other.CompareTag(playerTag))
+        if (shitPrefab == null) return;
+
+        Vector3 spawnPos = transform.position;
+        BirdShit shitComp = shitPrefab.GetComponent<BirdShit>();
+
+        if (shitComp != null)
         {
-            // Player getroffen → Level-Ende
-            if (deathCanvas != null) deathCanvas.SetActive(true);
-            Time.timeScale = 0f;
+            spawnPos.x += shitComp.spawnOffsetX;
+            spawnPos.y += shitComp.spawnOffsetY;
         }
-        else if (((1 << other.gameObject.layer) & beardLayer) != 0)
+
+        GameObject s = Instantiate(
+            shitPrefab,
+            spawnPos,
+            Quaternion.identity
+        );
+
+        if (shitComp != null)
+            s.GetComponent<BirdShit>().deathCanvas = deathCanvas;
+    }
+
+
+    void TriggerGameOver()
+    {
+        if (deathCanvas != null)
+            deathCanvas.SetActive(true);
+
+        Time.timeScale = 0f;
+    }
+
+    void CheckDespawn()
+    {
+        float h = cam.orthographicSize * 2f;
+        float w = h * cam.aspect;
+        Vector3 c = cam.transform.position;
+
+        if (transform.position.x < c.x - w / 2f - 2f ||
+            transform.position.x > c.x + w / 2f + 2f)
         {
-            // Tentakel-Segment getroffen → Riss
-            var segment = other.GetComponentInParent<BeardManager.BeardSegment>();
-            if (segment != null)
-            {
-                segment.BreakJoint();
-            }
+            // BirdManager informieren
+            if (manager != null)
+                manager.BirdDestroyed(this);
+
+            Destroy(gameObject);
+        }
+    }
+
+    void OnTriggerEnter2D(Collider2D col)
+    {
+        // Tentakel
+        BeardSegmentProxy proxy = col.GetComponent<BeardSegmentProxy>();
+        if (proxy != null)
+        {
+            proxy.Break();
+            if (manager != null)
+                manager.BirdDestroyed(this);
+            Destroy(gameObject);
+            return;
+        }
+
+        // Despawn bei Kontakt mit zuweisbarem Objekt
+        if (despawnTriggerObject != null && col.gameObject == despawnTriggerObject)
+        {
+            if (manager != null)
+                manager.BirdDestroyed(this);
+            Destroy(gameObject);
+            return;
+        }
+
+        // Player
+        if (col.CompareTag("Player"))
+        {
+            TriggerGameOver();
         }
     }
 }

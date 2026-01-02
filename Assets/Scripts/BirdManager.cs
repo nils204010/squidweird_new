@@ -1,105 +1,75 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class BirdManager : MonoBehaviour
 {
-    [Header("Bird Settings")]
-    public GameObject birdPrefab;         // Prefab mit Bird-Script + Collider + Sprite
-    public int maxActiveBirds = 1;
-    public float spawnPaddingX = 1f;      // Spawn leicht außerhalb des Bildschirms
-    public float upperScreenFraction = 5f / 6f;
-    public float minSpeed = 2f;
-    public float maxSpeed = 5f;
-    public float minPause = 0.5f;
-    public float maxPause = 2f;
+    [Header("Spawn Settings")]
+    public GameObject birdPrefab;
+    public GameObject deathCanvas;          // GameOver Canvas
+    public int maxBirds = 1;
 
-    [Header("References")]
-    public Camera mainCam;
-    public GameObject deathCanvas;        // Level-Ende Canvas
-    public LayerMask beardLayer;
-    public string playerTag = "Player";
+    [Header("Despawn Settings")]
+    public GameObject despawnTriggerObject; // GameObject, das Birds despawnen lässt
 
-    private List<GameObject> activeBirds = new List<GameObject>();
+    [Header("Spawn Area")]
+    public float spawnOffsetX = 2f;
+    [Range(0f, 1f)] public float minHeightPercent = 0.16f; // obere 5/6
+    [Range(0f, 1f)] public float maxHeightPercent = 1f;
 
-    private void Start()
+    private int currentBirds = 0;
+    private Camera cam;
+
+    void Start()
     {
-        if (mainCam == null) mainCam = Camera.main;
-        StartCoroutine(SpawnRoutine());
+        cam = Camera.main;
+        // initial Birds spawnen
+        for (int i = 0; i < maxBirds; i++)
+            SpawnBird();
     }
 
-    private IEnumerator SpawnRoutine()
+    public void SpawnBird()
     {
-        while (true)
+        if (currentBirds >= maxBirds) return;
+
+        Vector2 spawnPos = GetSpawnPosition();
+        GameObject bObj = Instantiate(birdPrefab, spawnPos, Quaternion.identity);
+
+        Bird b = bObj.GetComponent<Bird>();
+        if (b != null)
         {
-            if (activeBirds.Count < maxActiveBirds)
-            {
-                SpawnBird();
-            }
-            yield return new WaitForSeconds(1f); // alle 1 Sek prüfen
-        }
-    }
+            b.manager = this;
+            b.deathCanvas = deathCanvas;
 
-    private void SpawnBird()
-    {
-        float camHeight = 2f * mainCam.orthographicSize;
-        float camWidth = camHeight * mainCam.aspect;
-
-        // Richtung zufällig
-        int direction = Random.value > 0.5f ? 1 : -1;
-
-        // Spawn X außerhalb des Screens
-        float spawnX = mainCam.transform.position.x + direction * (camWidth / 2f + spawnPaddingX);
-
-        // Spawn Y zufällig im oberen 5/6 des Bildschirms
-        float spawnY = Random.Range(mainCam.transform.position.y, mainCam.transform.position.y + camHeight * upperScreenFraction);
-
-        Vector3 spawnPos = new Vector3(spawnX, spawnY, 0f);
-
-        GameObject birdObj = Instantiate(birdPrefab, spawnPos, Quaternion.identity);
-        birdObj.transform.localScale = new Vector3(direction, 1f, 1f); // flip je nach Richtung
-
-        // Bird-Script Parameter setzen
-        Bird birdScript = birdObj.GetComponent<Bird>();
-        if (birdScript != null)
-        {
-            birdScript.minSpeed = minSpeed;
-            birdScript.maxSpeed = maxSpeed;
-            birdScript.minPause = minPause;
-            birdScript.maxPause = maxPause;
-            birdScript.mainCam = mainCam;
-            birdScript.deathCanvas = deathCanvas;
-            birdScript.beardLayer = beardLayer;
-            birdScript.playerTag = playerTag;
-            birdScript.direction = direction;
+            // Das Despawn-Objekt weitergeben
+            b.despawnTriggerObject = despawnTriggerObject;
         }
 
-        activeBirds.Add(birdObj);
-
-        // Aufräumen wenn Bird unsichtbar wird
-        birdObj.AddComponent<BirdDestroyHandler>().Init(this);
+        currentBirds++;
     }
 
-    public void RemoveBird(GameObject bird)
+    Vector2 GetSpawnPosition()
     {
-        if (activeBirds.Contains(bird))
-            activeBirds.Remove(bird);
+        float camHeight = cam.orthographicSize * 2f;
+        float camWidth = camHeight * cam.aspect;
+
+        bool spawnLeft = Random.value < 0.5f;
+
+        float x = spawnLeft
+            ? cam.transform.position.x - camWidth / 2f - spawnOffsetX
+            : cam.transform.position.x + camWidth / 2f + spawnOffsetX;
+
+        float yMin = cam.transform.position.y - camHeight / 2f + camHeight * minHeightPercent;
+        float yMax = cam.transform.position.y - camHeight / 2f + camHeight * maxHeightPercent;
+
+        float y = Random.Range(yMin, yMax);
+
+        return new Vector2(x, y);
     }
-}
 
-// Hilfsklasse, die BirdManager informiert, wenn Bird zerstört wird
-public class BirdDestroyHandler : MonoBehaviour
-{
-    private BirdManager manager;
-
-    public void Init(BirdManager manager)
+    // Wird von Bird aufgerufen, wenn dieser zerstört wird
+    public void BirdDestroyed(Bird bird)
     {
-        this.manager = manager;
-    }
-
-    private void OnBecameInvisible()
-    {
-        manager.RemoveBird(gameObject);
-        Destroy(gameObject);
+        currentBirds = Mathf.Max(0, currentBirds - 1);
+        // sofort neuen Bird spawnen, falls nötig
+        SpawnBird();
     }
 }
