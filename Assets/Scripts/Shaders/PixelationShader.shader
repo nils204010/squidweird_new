@@ -22,12 +22,14 @@ Shader "Custom/PixelationShader"
             {
                 float4 vertex : POSITION;
                 float2 uv : TEXCOORD0;
+                fixed4 color : COLOR;
             };
 
             struct v2f
             {
                 float2 uv : TEXCOORD0;
                 float4 vertex : SV_POSITION;
+                fixed4 color : COLOR;
             };
 
             sampler2D _MainTex;
@@ -38,6 +40,7 @@ Shader "Custom/PixelationShader"
                 v2f o;
                 o.vertex = UnityObjectToClipPos(v.vertex);
                 o.uv = v.uv;
+                o.color = v.color;
                 return o;
             }
 
@@ -49,7 +52,9 @@ Shader "Custom/PixelationShader"
                 float2 blockUV;
                 blockUV = floor(i.uv * blocks) / blocks;
 
-                return tex2D(_MainTex, blockUV);
+                fixed4 texColor = tex2D(_MainTex, blockUV);
+
+                return texColor * i.color;
             }
             ENDCG
         }
