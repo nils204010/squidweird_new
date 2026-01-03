@@ -7,7 +7,7 @@ public class LevelManager : MonoBehaviour
 {
     public GameObject scriptHolder;           // Canvas oder UI-Element
     public Camera cam;
-    public GameObject player;
+    [SerializeField] private Transform player;
     [SerializeField] private Transform transportBox;
     [SerializeField] private Transform boxRespawn;
     public GameObject respawnPrefab;
@@ -112,14 +112,24 @@ public class LevelManager : MonoBehaviour
 
     IEnumerator RespawnPlayerRoutine()
     {
-        if (player == null || playerRespawn == null)
-            Debug.Log("Player or PlayerRespawn is null");
+        if (player == null) 
+        {
+            Debug.Log("Player is null");
             yield break;
+        }
+
+        if (playerRespawn == null)
+        {
+            Debug.Log("PlayerRespawn is null");
+            yield break;
+        }
 
         Rigidbody2D rb = player.GetComponent<Rigidbody2D>();
         if (rb == null)
+        {
             Debug.Log("Rigidbody2D is null");
             yield break;
+        }
 
         if (playerRespawnEffect != null)
             playerRespawnEffect.SetActive(true);
@@ -128,13 +138,13 @@ public class LevelManager : MonoBehaviour
         yield return new WaitForSeconds(0.5f);
 
         // Bewegung stoppen
-        rb.linearVelocity = Vector2.zero;
+        rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = 0f;
         rb.Sleep();
 
         // Rotation & Position zurücksetzen
         player.transform.rotation = Quaternion.identity;
-        player.transform.position = playerRespawn.position;
+        player.transform.position = new Vector3(0f, 0f, 0f);
         Debug.Log("Player Respawned at: " + playerRespawn.position);
 
         // kurzer Spawn-Delay
