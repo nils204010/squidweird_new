@@ -14,6 +14,8 @@ public class LevelManager : MonoBehaviour
 
     public GameObject menuCanvas;
     public GameObject controlCanvas;
+    public GameObject volumeCanvas;
+
 
     private bool triggered = false;           // verhindert mehrfaches Auslösen
 
@@ -21,18 +23,24 @@ public class LevelManager : MonoBehaviour
     {
         Time.timeScale = 1f;                  // Zeit zurücksetzen
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+
+        SFXManager.instance.PlayButtonSound();
     }
 
     public void Menu()
     {
         Time.timeScale = 1f;
         SceneManager.LoadScene("Menu");
+        SFXManager.instance.PlayButtonSound();
+
     }
 
     public void NextLevel()
     {
         Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex + 1);
+        SFXManager.instance.PlayButtonSound();
+
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -53,6 +61,8 @@ public class LevelManager : MonoBehaviour
 
     public void ShowCanvas()
     {
+        SFXManager.instance.PlayDeathSound(player.transform, 1f);
+        
         // Spiel einfrieren
         Time.timeScale = 0f;
 
@@ -130,17 +140,41 @@ public class LevelManager : MonoBehaviour
             menuCanvas.SetActive(false);
             controlCanvas.SetActive(false);
             Time.timeScale = 1f;
+
+            SFXManager.instance.PlayButtonSound();
+
         }
 
         public void loadControlCanvas()
         {   
             menuCanvas.SetActive(false);
             controlCanvas.SetActive(true);
+
+            SFXManager.instance.PlayButtonSound();
+        
         }
 
         public void leaveControlCanvas()
         {
             controlCanvas.SetActive(false);
             menuCanvas.SetActive(true);
+
+            SFXManager.instance.PlayButtonSound();
+        }
+
+        public void loadVolumeCanvas()
+        {   
+            menuCanvas.SetActive(false);
+            volumeCanvas.SetActive(true);         
+
+            SFXManager.instance.PlayButtonSound();   
+        }
+
+        public void leaveVolumeCanvas()
+        {
+            volumeCanvas.SetActive(false);
+            menuCanvas.SetActive(true);
+
+            SFXManager.instance.PlayButtonSound();
         }
 }

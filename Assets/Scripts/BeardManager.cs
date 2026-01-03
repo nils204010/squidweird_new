@@ -49,6 +49,9 @@ public class BeardManager : MonoBehaviour
     public Sprite spriteNode;   // drittes Bild
     public Material squidMaterial;
 
+    [Header("SFX Array")]
+    [SerializeField] private AudioClip[] soundClips;
+
     
 
     // ==============================
@@ -693,16 +696,21 @@ public class BeardManager : MonoBehaviour
             joint.distance = distance;
             joint.dampingRatio = dampingRatio;
             joint.frequency = frequency;
+
+            Transform jointTransform = joint.transform;
+            SFXManager.instance.PlayAddSegmentSound(jointTransform, 0.5f);
         }
         
 
         private void RemoveJoint()
         {
+            Transform jointTransform = joint.transform;
             if (joint != null)
             {
                 UnityEngine.Object.Destroy(joint);
                 joint = null;
             }
+            SFXManager.instance.PlayRemoveSegmentSound(jointTransform, 0.5f);
         }
 
         public void ShowSeg()
@@ -734,6 +742,8 @@ public class BeardManager : MonoBehaviour
 
             attachedAnchor = anchor;
 
+            Transform anchorTransform = anchor.transform;
+
             if (anchorjoint == null)
             {
                 anchorjoint = rb.gameObject.AddComponent<FixedJoint2D>();
@@ -742,11 +752,16 @@ public class BeardManager : MonoBehaviour
             
             anchorjoint.connectedBody = anchor.GetComponent<Rigidbody2D>();
             anchorjoint.enableCollision = false;
+
+            SFXManager.instance.PlayAttachSound(anchorTransform, 0.5f);
+            
         }
 
         public void DetachFromAnchor()
         {
             if (attachedAnchor == null) return;
+
+            Transform anchorTransform = attachedAnchor.transform;
 
             attachedAnchor = null;
 
@@ -755,6 +770,8 @@ public class BeardManager : MonoBehaviour
                 Destroy(anchorjoint); // Joint komplett entfernen
                 anchorjoint = null;
             }
+
+            SFXManager.instance.PlayDetachSound(anchorTransform, 0.5f);
         }
 
         public void UpdateJointForce(float deltaTime, float maxDistance, float overloadDuration)
