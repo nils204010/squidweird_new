@@ -6,7 +6,7 @@ AudioMixerController:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: MainAudioMixer
+  m_Name: NewAudioMixer
   m_OutputGroup: {fileID: 0}
   m_MasterGroup: {fileID: 24300002}
   m_Snapshots:
@@ -18,7 +18,7 @@ AudioMixerController:
   m_ExposedParameters: []
   m_AudioMixerGroupViews:
   - guids:
-    - d905f584f90fbb7428aaf525c9539572
+    - 23c1897d9e9fcb240bf3eeabb777269e
     name: View
   m_CurrentViewIndex: 0
   m_TargetSnapshot: {fileID: 24500006}
@@ -30,10 +30,10 @@ AudioMixerGroupController:
   m_PrefabAsset: {fileID: 0}
   m_Name: Master
   m_AudioMixer: {fileID: 24100000}
-  m_GroupID: d905f584f90fbb7428aaf525c9539572
+  m_GroupID: 23c1897d9e9fcb240bf3eeabb777269e
   m_Children: []
-  m_Volume: 17e2ecd3d5d529e49ae52ff44cdaf985
-  m_Pitch: 9ad387d439edfa44ba5f22a63cb2d9fe
+  m_Volume: abfa2e1abde95084abb0ad561c56f6d9
+  m_Pitch: f047a1e8f9446cc4e969bb0a634d8bca
   m_Send: 00000000000000000000000000000000
   m_Effects:
   - {fileID: 24400004}
@@ -48,9 +48,9 @@ AudioMixerEffectController:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: 
-  m_EffectID: 31db3e725ad138440b5f3fb0b5e57578
+  m_EffectID: 0b75d9883dfacc748bba56f5cc4f8f8b
   m_EffectName: Attenuation
-  m_MixLevel: 6ca6ae0dd462c824497fa05f6949fcd1
+  m_MixLevel: 60c621e68a8fe2349b4c7e046fccd0cb
   m_Parameters: []
   m_SendTarget: {fileID: 0}
   m_EnableWetMix: 0
@@ -63,6 +63,6 @@ AudioMixerSnapshotController:
   m_PrefabAsset: {fileID: 0}
   m_Name: Snapshot
   m_AudioMixer: {fileID: 24100000}
-  m_SnapshotID: 1e6e0b3a8f0d6804aa83ac8ebed0e6ff
+  m_SnapshotID: 79e63066a3d85c2479771b726aca0559
   m_FloatValues: {}
   m_TransitionOverrides: {}

@@ -64,6 +64,10 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
     [Tooltip("Sekunden bis der Collider der erzeugten Plattform aktiviert wird")]
     public float qPlatformColliderDelay = 0.1f;
 
+
+    [Header("SFX Array")]
+    [SerializeField] private AudioClip[] soundClips;
+
     #region Unity Methods
 
     void Start()
@@ -581,6 +585,8 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
 
         s.isAttached = false;
         s.targetAnchor = null;
+
+        SFXManager.instance.PlaySoundFXClip(soundClips[0], s.targetAnchor, 0.5f);
     }
 
     void DetachStrandForQFeature(BeardStrand s)
