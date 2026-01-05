@@ -13,6 +13,8 @@ public class MainMenu : MonoBehaviour
     public void PlayGame()
     {
         SceneManager.LoadScene("Arraytest");
+
+        //SFXManager.instance.PlayButtonSound();
     }
 
     public void QuitGame()
@@ -20,18 +22,24 @@ public class MainMenu : MonoBehaviour
         Debug.Log("Quit Game!");    
         Application.Quit();
 
+        //SFXManager.instance.PlayButtonSound();
+
     }
 
     public void Options()
     {
         menuCanvas.SetActive(false);
         optionsCanvas.SetActive(true);
+
+        //SFXManager.instance.PlayButtonSound();
     }
 
     public void Levels()
     {
         menuCanvas.SetActive(false);
         levelCanvas.SetActive(true);
+
+        //SFXManager.instance.PlayButtonSound();
     }
 
     public void Menu()
@@ -45,6 +53,8 @@ public class MainMenu : MonoBehaviour
             optionsCanvas.SetActive(false);
         }
         menuCanvas.SetActive(true);
+
+        //SFXManager.instance.PlayButtonSound();
     }
 
 }
