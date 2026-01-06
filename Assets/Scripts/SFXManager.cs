@@ -21,7 +21,7 @@ public class SFXManager : MonoBehaviour
 
     public void PlaySoundFXClip(AudioClip audioClip, Transform spawnTransform, float volume)
     {
-        //spawn in gameObject
+        //spawn in gameObject       
         AudioSource audioSource = Instantiate(soundFXObject, spawnTransform.position, Quaternion.identity);
 
         //assign the audioClip
@@ -75,13 +75,28 @@ public class SFXManager : MonoBehaviour
         PlaySoundFXClip(audioClip[6], spawnTransform, volume);
     }
 
-    public void PlaySeagullSound(Transform spawnTransform, float volume)
+    public void PlayGameOverSound(Transform spawnTransform, float volume)
     {
         PlaySoundFXClip(audioClip[7], spawnTransform, volume);
     }
 
-    public void PlaySeagullShitSound(Transform spawnTransform, float volume)
+    public void PlayBrunFleshSound(Transform spawnTransform, float volume)
     {
         PlaySoundFXClip(audioClip[8], spawnTransform, volume);
+    }
+
+    public void PlayAlarmSound(Transform spawnTransform, float volume)
+    {
+        PlaySoundFXClip(audioClip[9], spawnTransform, volume);
+    }
+
+    public void PlaySeagullSound(Transform spawnTransform, float volume)
+    {
+        PlaySoundFXClip(audioClip[10], spawnTransform, volume);
+    }
+
+    public void PlaySeagullShitSound(Transform spawnTransform, float volume)
+    {
+        PlaySoundFXClip(audioClip[11], spawnTransform, volume);
     }
 }
