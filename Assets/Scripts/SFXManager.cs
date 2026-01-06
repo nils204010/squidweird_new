@@ -99,4 +99,9 @@ public class SFXManager : MonoBehaviour
     {
         PlaySoundFXClip(audioClip[11], spawnTransform, volume);
     }
+
+    public void PlayLevelFinishedSound(Transform spawnTransform, float volume)
+    {
+        PlaySoundFXClip(audioClip[12], spawnTransform, volume);
+    }
 }

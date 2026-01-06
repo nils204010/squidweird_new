@@ -71,7 +71,7 @@ public class LevelManager : MonoBehaviour
 
     public void LevelFinished()
     {
-        //SFXManager.instance.PlayDeathSound(player.transform, 1f);
+        SFXManager.instance.PlayLevelFinishedSound(player.transform, 1f);
         
         // Spiel einfrieren
         Time.timeScale = 0f;
