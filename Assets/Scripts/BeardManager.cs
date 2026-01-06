@@ -668,6 +668,9 @@ public class BeardManager : MonoBehaviour
             
             segObj.transform.position = position;
 
+            var proxy = segObj.AddComponent<BeardSegmentProxy>();
+            proxy.Init(this);
+
             // Layer aus Mask
             int layer = 0;
             int maskValue = beardLayer.value;
@@ -826,6 +829,14 @@ public class BeardManager : MonoBehaviour
         {
             Debug.Log($"Joint zwischen {rb.name} und {connectedBody.name} bricht jetzt!");
             manager.BreakAtIndex(strandIndex, segmentIndex);
+        }
+
+        public void BreakFromExternalHit() 
+        {
+            if (joint != null)
+            {
+                BreakJoint();
+            }
         }
         
         public void UpdateLine(float maxDistance)
