@@ -52,6 +52,8 @@ public class BeardManager : MonoBehaviour
     [Header("SFX Array")]
     [SerializeField] private AudioClip[] soundClips;
 
+    [Header("Music")]
+    public AdaptiveMusicManager musicManager;
     
 
     // ==============================
@@ -132,6 +134,8 @@ public class BeardManager : MonoBehaviour
                 }
             }
         }
+
+        UpdateMusicTension();
     }
     
     void FixedUpdate()
@@ -157,6 +161,30 @@ public class BeardManager : MonoBehaviour
         }
     }
 
+
+    // ==============================
+    // Adaptive Music
+    // ==============================
+
+    void UpdateMusicTension()
+    {
+        float maxStress = 0f;
+
+        foreach (var strand in strands)
+        {
+            foreach (var seg in strand.segments)
+            {
+                if (!seg.visible) continue;
+
+                maxStress = Mathf.Max(maxStress, seg.CurrentStress01);
+            }
+        }
+
+        // Stress (0–1) → Spannung (0–7)
+        int tensionLevel = Mathf.RoundToInt(maxStress * 7f);
+
+        musicManager.SetTension(tensionLevel);
+    }
 
 
     // ==============================
@@ -685,8 +713,7 @@ public class BeardManager : MonoBehaviour
             distance = BeardManager.segmentSpacing;
 
             // SpringJoint erstellen
-            if (visible && previous != null) AddJoint();
-            
+            if (visible && previous != null) AddJoint();            
         }
 
         private void AddJoint()
@@ -879,7 +906,22 @@ public class BeardManager : MonoBehaviour
             lr.endWidth   = startWidth;
         }
 
-        
+    //Adaptive Music
+        public float CurrentStress01
+        {
+            get
+            {
+                if (joint == null || connectedBody == null)
+                    return 0f;
+
+                float currentDistance = Vector2.Distance(rb.position, connectedBody.position);
+                float maxDistance = BeardManager.segmentSpacing * manager.maxStretch;
+
+                return Mathf.Clamp01(
+                    Mathf.InverseLerp(distance, maxDistance, currentDistance)
+                );
+            }
+        }    
 
 
     }

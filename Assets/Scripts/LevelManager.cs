@@ -65,6 +65,8 @@ public class LevelManager : MonoBehaviour
         worldPos.z = 0f;
         gameOverCanvas.transform.position = worldPos;
         gameOverCanvas.SetActive(true);
+
+        SFXManager.instance.PlayGameOverSound(player.transform, 1f);
     }
 
     public void LevelFinished()
