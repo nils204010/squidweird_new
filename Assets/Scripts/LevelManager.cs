@@ -13,6 +13,8 @@ public class LevelManager : MonoBehaviour
     [SerializeField] private Transform boxRespawn;
     [SerializeField] private Transform playerPf;
 
+    public BeardManager beardManager;
+
     public GameObject respawnPrefab;
 
     public GameObject menuCanvas;
@@ -55,6 +57,8 @@ public class LevelManager : MonoBehaviour
     public void GameOver()
     {
         SFXManager.instance.PlayDeathSound(player.transform, 1f);
+
+        beardManager.DetachAll();
         
         // Spiel einfrieren
         Time.timeScale = 0f;
