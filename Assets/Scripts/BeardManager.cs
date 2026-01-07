@@ -49,9 +49,6 @@ public class BeardManager : MonoBehaviour
     public Sprite spriteNode;   // drittes Bild
     public Material squidMaterial;
 
-    [Header("SFX Array")]
-    [SerializeField] private AudioClip[] soundClips;
-
     [Header("Music")]
     public AdaptiveMusicManager musicManager;
     
@@ -734,13 +731,13 @@ public class BeardManager : MonoBehaviour
 
         private void RemoveJoint()
         {
-            Transform jointTransform = joint.transform;
             if (joint != null)
             {
+                Transform jointTransform = joint.transform;
                 UnityEngine.Object.Destroy(joint);
                 joint = null;
+                SFXManager.instance.PlayRemoveSegmentSound(jointTransform, 0.5f);
             }
-            SFXManager.instance.PlayRemoveSegmentSound(jointTransform, 0.5f);
         }
 
         public void ShowSeg()
