@@ -51,7 +51,16 @@ public class BeardManager : MonoBehaviour
 
     [Header("Music")]
     public AdaptiveMusicManager musicManager;
+
+    [Header("Auto Attach")]
+    public KeyCode autoAttachKey = KeyCode.Q;
+    public float autoAttachRadius = 2.5f;
     
+    [Header("Auto Attach Soft Pull")]
+    //public KeyCode autoAttachKey = KeyCode.Q;
+    //public float autoAttachRadius = 3f;
+    public float softPullForce = 25f;
+    public float attachDistance = 0.25f;
 
     // ==============================
     // Private Fields
@@ -90,6 +99,9 @@ public class BeardManager : MonoBehaviour
         HandleStrandSwitch();
         HandleDetachInput();
         HandleDetachAllInput();
+        HandleAutoAttach();
+        //HandleAutoAttachSoftPull();
+        UpdateAnchorPulses();
 
         foreach (var strand in strands)
         {
@@ -664,6 +676,134 @@ public class BeardManager : MonoBehaviour
         {
             BreakAtIndex(activeStrandIndex, minimumSegs);
         }
+    }
+
+    private void HandleAutoAttach()
+    {
+        if (!Input.GetKeyDown(autoAttachKey))
+            return;
+
+        BeardSegment seg = strands[activeStrandIndex].activeSegment;
+
+        // schon attached → nichts tun
+        if (seg.IsAttached)
+            return;
+
+        Collider2D[] hits = Physics2D.OverlapCircleAll(
+            seg.rb.position,
+            autoAttachRadius,
+            anchorLayer
+        );
+
+        if (hits.Length == 0)
+            return;
+
+        // nächsten Anchor finden
+        Collider2D nearest = null;
+        float minDist = float.MaxValue;
+
+        foreach (var h in hits)
+        {
+            float d = Vector2.Distance(seg.rb.position, h.transform.position);
+            if (d < minDist)
+            {
+                minDist = d;
+                nearest = h;
+            }
+        }
+
+        if (nearest != null)
+        {
+            seg.AttachToAnchor(nearest.gameObject);
+        }
+    }
+
+    private void HandleAutoAttachSoftPull()
+    {
+        if (!Input.GetKey(autoAttachKey))
+            return;
+
+        BeardSegment seg = strands[activeStrandIndex].activeSegment;
+
+        if (seg.IsAttached)
+            return;
+
+        // Anchor suchen
+        Collider2D[] hits = Physics2D.OverlapCircleAll(
+            seg.rb.position,
+            autoAttachRadius,
+            anchorLayer
+        );
+
+        if (hits.Length == 0)
+            return;
+
+        Collider2D nearest = null;
+        float minDist = float.MaxValue;
+
+        foreach (var h in hits)
+        {
+            float d = Vector2.Distance(seg.rb.position, h.transform.position);
+            if (d < minDist)
+            {
+                minDist = d;
+                nearest = h;
+            }
+        }
+
+        if (nearest == null)
+            return;
+
+        Vector2 dir = (Vector2)nearest.transform.position - seg.rb.position;
+        float dist = dir.magnitude;
+
+        // 🎯 Soft Pull
+        dir.Normalize();
+        seg.rb.AddForce(dir * softPullForce, ForceMode2D.Force);
+
+        // 🤝 Attach wenn nah genug
+        if (dist <= attachDistance)
+        {
+            seg.AttachToAnchor(nearest.gameObject);
+        }
+    }
+
+    private void UpdateAnchorPulses()
+    {
+        BeardSegment seg = strands[activeStrandIndex].activeSegment;
+        if (seg == null) return;
+
+        Collider2D[] hits = Physics2D.OverlapCircleAll(
+            seg.rb.position,
+            autoAttachRadius,
+            anchorLayer
+        );
+
+        // Alle AnchorPulse deaktivieren
+        foreach (var pulse in FindObjectsOfType<AnchorPulse>())
+        {
+            pulse.SetPulsing(false);
+        }
+
+        // Nur Anchors im Radius aktivieren
+        foreach (var h in hits)
+        {
+            AnchorPulse pulse = h.GetComponent<AnchorPulse>();
+            if (pulse != null)
+            {
+                pulse.SetPulsing(true);
+            }
+        }
+    }
+
+    void OnDrawGizmosSelected()
+    {
+        if (strands == null || strands.Length == 0) return;
+
+        Gizmos.color = Color.cyan;
+        var seg = strands[activeStrandIndex]?.activeSegment;
+        if (seg != null)
+            Gizmos.DrawWireSphere(seg.rb.position, autoAttachRadius);
     }
 
     // ==============================
