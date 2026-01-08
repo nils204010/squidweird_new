@@ -498,11 +498,38 @@ public class BeardManager : MonoBehaviour
     }
     private void HandleStrandSwitch()
     {
-        float scroll = Input.mouseScrollDelta.y;
-        if (scroll == 0) return;
+        //float scroll = Input.mouseScrollDelta.y;
+        //if (scroll == 0) return;
 
-        activeStrandIndex = (activeStrandIndex + (scroll > 0 ? 1 : strands.Length - 1)) % strands.Length;
-        UpdateStrands();
+        //activeStrandIndex = (activeStrandIndex + (scroll > 0 ? 1 : strands.Length - 1)) % strands.Length;
+        //UpdateStrands();
+
+        bool changed = false;
+
+        // Mouse scroll handling
+        float scroll = Input.mouseScrollDelta.y;
+        if (scroll != 0)
+        {
+            activeStrandIndex =
+                (activeStrandIndex + (scroll > 0 ? 1 : strands.Length - 1)) % strands.Length;
+            changed = true;
+        }
+
+        // Number key handling (1–5)
+        for (int i = 0; i < Mathf.Min(5, strands.Length); i++)
+        {
+            if (Input.GetKeyDown(KeyCode.Alpha1 + i))
+            {
+                activeStrandIndex = i;
+                changed = true;
+                break;
+            }
+        }
+
+        if (changed)
+        {
+            UpdateStrands();
+        }
     }
 
     private float wTimer = 0f;
@@ -616,6 +643,18 @@ public class BeardManager : MonoBehaviour
                 }
             }
         }
+    }
+
+    public void DetachAll()
+    {
+        foreach (var strand in strands)
+            {
+                foreach (var segment in strand.segments)
+                {
+                    segment.DetachFromAnchor();
+                }
+            }
+        Debug.Log("All detached");
     }
     
     
