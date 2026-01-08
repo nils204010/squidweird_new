@@ -101,7 +101,7 @@ public class BeardManager : MonoBehaviour
         HandleDetachAllInput();
         HandleAutoAttach();
         //HandleAutoAttachSoftPull();
-        UpdateAnchorPulses();
+        //UpdateAnchorPulses();
 
         foreach (var strand in strands)
         {
@@ -170,6 +170,21 @@ public class BeardManager : MonoBehaviour
         }
     }
 
+    public enum AttachReason
+    {
+        UserAction,
+        SegmentTransfer,
+        CloneRestore
+    }
+
+    public enum DetachReason
+    {
+        UserAction,
+        SegmentTransfer,
+        Cut,
+        CloneCleanup
+    }
+
 
     // ==============================
     // Adaptive Music
@@ -194,7 +209,6 @@ public class BeardManager : MonoBehaviour
 
         musicManager.SetTension(tensionLevel);
     }
-
 
     // ==============================
     // Beard Generation
@@ -370,7 +384,7 @@ public class BeardManager : MonoBehaviour
 
         for (int i = segmentCountPerStrand - 1; i >= segmentIndex; i--)
         {
-            strands[strandIndex].segments[i].DetachFromAnchor();
+            strands[strandIndex].segments[i].DetachFromAnchor(DetachReason.Cut);
             strands[strandIndex].segments[i].HideSeg(); 
             strands[strandIndex].activeSegmentIndex = i - 1;
         }
@@ -421,7 +435,7 @@ public class BeardManager : MonoBehaviour
 
         // Anker übernehmen oder Rigidbody dynamisch setzen
         if (origSeg.attachedAnchor != null)
-            newSeg.AttachToAnchor(origSeg.attachedAnchor);
+            newSeg.AttachToAnchor(origSeg.attachedAnchor, AttachReason.CloneRestore);
         else
             newSeg.rb.bodyType = RigidbodyType2D.Dynamic;
 
@@ -565,8 +579,8 @@ public class BeardManager : MonoBehaviour
 
                 if (wasAttached && oldAnchor != null)
                 {
-                    oldActive.DetachFromAnchor();
-                    newActive.AttachToAnchor(oldAnchor);
+                    oldActive.DetachFromAnchor(DetachReason.SegmentTransfer);
+                    newActive.AttachToAnchor(oldAnchor, AttachReason.SegmentTransfer);
                 }
 
                 UpdateStrands();
@@ -587,8 +601,8 @@ public class BeardManager : MonoBehaviour
 
                 if (wasAttached && oldAnchor != null)
                 {
-                    oldActive.DetachFromAnchor();
-                    newActive.AttachToAnchor(oldAnchor);
+                    oldActive.DetachFromAnchor(DetachReason.SegmentTransfer);
+                    newActive.AttachToAnchor(oldAnchor, AttachReason.SegmentTransfer);
                 }
 
                 UpdateStrands();
@@ -780,7 +794,7 @@ public class BeardManager : MonoBehaviour
         );
 
         // Alle AnchorPulse deaktivieren
-        foreach (var pulse in FindObjectsOfType<AnchorPulse>())
+        foreach (var pulse in FindObjectsByType<AnchorPulse>(FindObjectsSortMode.None))
         {
             pulse.SetPulsing(false);
         }
@@ -942,7 +956,7 @@ public class BeardManager : MonoBehaviour
             RemoveJoint();
         }
 
-        public void AttachToAnchor(GameObject anchor)
+        public void AttachToAnchor(GameObject anchor, AttachReason reason = AttachReason.UserAction)
         {
             if (attachedAnchor != null || anchor.GetComponent<Rigidbody2D>() == null) return;
 
@@ -959,11 +973,15 @@ public class BeardManager : MonoBehaviour
             anchorjoint.connectedBody = anchor.GetComponent<Rigidbody2D>();
             anchorjoint.enableCollision = false;
 
-            SFXManager.instance.PlayAttachSound(anchorTransform, 0.5f);
+        
+            if (reason == AttachReason.UserAction)
+            {
+                SFXManager.instance.PlayAttachSound(anchor.transform, 0.5f);
+            }            
             
         }
 
-        public void DetachFromAnchor()
+        public void DetachFromAnchor(DetachReason reason = DetachReason.UserAction)
         {
             if (attachedAnchor == null) return;
 
@@ -977,7 +995,12 @@ public class BeardManager : MonoBehaviour
                 anchorjoint = null;
             }
 
-            SFXManager.instance.PlayDetachSound(anchorTransform, 0.5f);
+            if (reason == DetachReason.UserAction)
+            {
+                SFXManager.instance.PlayDetachSound(anchorTransform, 0.5f);
+            }
+
+            
         }
 
         public void UpdateJointForce(float deltaTime, float maxDistance, float overloadDuration)
