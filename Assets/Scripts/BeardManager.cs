@@ -170,6 +170,21 @@ public class BeardManager : MonoBehaviour
         }
     }
 
+    public enum AttachReason
+    {
+        UserAction,
+        SegmentTransfer,
+        CloneRestore
+    }
+
+    public enum DetachReason
+    {
+        UserAction,
+        SegmentTransfer,
+        Cut,
+        CloneCleanup
+    }
+
 
     // ==============================
     // Adaptive Music
@@ -194,15 +209,6 @@ public class BeardManager : MonoBehaviour
 
         musicManager.SetTension(tensionLevel);
     }
-
-
-    public enum AttachReason
-    {
-        UserAction,
-        SegmentTransfer,
-        CloneRestore
-    }
-
 
     // ==============================
     // Beard Generation
@@ -378,7 +384,7 @@ public class BeardManager : MonoBehaviour
 
         for (int i = segmentCountPerStrand - 1; i >= segmentIndex; i--)
         {
-            strands[strandIndex].segments[i].DetachFromAnchor();
+            strands[strandIndex].segments[i].DetachFromAnchor(DetachReason.Cut);
             strands[strandIndex].segments[i].HideSeg(); 
             strands[strandIndex].activeSegmentIndex = i - 1;
         }
@@ -573,7 +579,7 @@ public class BeardManager : MonoBehaviour
 
                 if (wasAttached && oldAnchor != null)
                 {
-                    oldActive.DetachFromAnchor();
+                    oldActive.DetachFromAnchor(DetachReason.SegmentTransfer);
                     newActive.AttachToAnchor(oldAnchor, AttachReason.SegmentTransfer);
                 }
 
@@ -595,8 +601,8 @@ public class BeardManager : MonoBehaviour
 
                 if (wasAttached && oldAnchor != null)
                 {
-                    oldActive.DetachFromAnchor();
-                    newActive.AttachToAnchor(oldAnchor);
+                    oldActive.DetachFromAnchor(DetachReason.SegmentTransfer);
+                    newActive.AttachToAnchor(oldAnchor, AttachReason.SegmentTransfer);
                 }
 
                 UpdateStrands();
@@ -967,14 +973,15 @@ public class BeardManager : MonoBehaviour
             anchorjoint.connectedBody = anchor.GetComponent<Rigidbody2D>();
             anchorjoint.enableCollision = false;
 
+        
             if (reason == AttachReason.UserAction)
             {
                 SFXManager.instance.PlayAttachSound(anchor.transform, 0.5f);
-            }
+            }            
             
         }
 
-        public void DetachFromAnchor()
+        public void DetachFromAnchor(DetachReason reason = DetachReason.UserAction)
         {
             if (attachedAnchor == null) return;
 
@@ -982,10 +989,16 @@ public class BeardManager : MonoBehaviour
 
             attachedAnchor = null;
 
-            //if (reason == DetachReason.UserAction)
-            //{
-              //  SFXManager.instance.PlayDetachSound(anchorTransform, 0.5f);
-            //}
+            if (anchorjoint != null)
+            {
+                Destroy(anchorjoint); // Joint komplett entfernen
+                anchorjoint = null;
+            }
+
+            if (reason == DetachReason.UserAction)
+            {
+                SFXManager.instance.PlayDetachSound(anchorTransform, 0.5f);
+            }
 
             
         }
