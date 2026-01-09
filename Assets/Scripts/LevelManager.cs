@@ -64,10 +64,10 @@ public class LevelManager : MonoBehaviour
         Time.timeScale = 0f;
         
         // Canvas positionieren
-        Vector3 screenCenter = new Vector3(Screen.width / 2f, Screen.height / 2f, 0f);
-        Vector3 worldPos = cam.ScreenToWorldPoint(screenCenter);
-        worldPos.z = 0f;
-        gameOverCanvas.transform.position = worldPos;
+        //Vector3 screenCenter = new Vector3(Screen.width / 2f, Screen.height / 2f, 0f);
+        //Vector3 worldPos = cam.ScreenToWorldPoint(screenCenter);
+        //worldPos.z = 0f;
+        //gameOverCanvas.transform.position = worldPos;
         gameOverCanvas.SetActive(true);
 
         SFXManager.instance.PlayGameOverSound(player.transform, 1f);
