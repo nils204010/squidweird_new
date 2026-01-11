@@ -12,7 +12,8 @@ public class MainMenu : MonoBehaviour
     
     public void PlayGame()
     {
-        SceneManager.LoadScene("Arraytest");
+        SceneManager.LoadScene(1);
+        //SceneManager.LoadScene("Arraytest");
 
         //SFXManager.instance.PlayButtonSound();
     }
