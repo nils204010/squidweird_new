@@ -810,6 +810,53 @@ public class BeardManager : MonoBehaviour
         }
     }
 
+    public void HandleGrow()
+    {
+        StrandCount += 1;
+
+        Sprite segmentSprite = spriteNode;
+
+        Strand strand = new Strand();
+        strand.segments = new BeardSegment[segmentCountPerStrand];
+        Strand[] newStrands = new Strand[StrandCount];
+        Array.Copy(strands, newStrands, StrandCount-1);
+        newStrands[StrandCount - 1] = strand;
+        strands = newStrands;
+
+
+        // Von GenerateBeard kopiert
+        strand.activeSegmentIndex = 0;
+
+        Vector2 startPos = (Vector2)transform.position + new Vector2((StrandCount - 1) * 0.1f, -0.1f);
+        Rigidbody2D previous = playerRb;
+
+        for (int j = 0; j < segmentCountPerStrand; j++)
+        {
+            Vector2 spawnPos = startPos + Vector2.down * (j * segmentSpacing);
+            BeardSegment segment = new BeardSegment(
+                spawnPos,
+                previous,
+                (StrandCount - 1),
+                j,
+                segmentSprite,
+                true,
+                beardLayer,
+                this
+            );
+
+            strand.segments[j] = segment;
+            previous = segment.rb;
+            segment.HideSeg();
+        }
+
+        strand.segments[0].ShowSeg();
+        for (int t = 0; t < initActSeg; t++)
+        {
+            strand.segments[t + 1].ShowSeg();
+            strand.activeSegmentIndex = t + 1;
+        }
+    }
+
     void OnDrawGizmosSelected()
     {
         if (strands == null || strands.Length == 0) return;
