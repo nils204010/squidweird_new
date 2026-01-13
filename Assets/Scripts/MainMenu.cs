@@ -18,6 +18,21 @@ public class MainMenu : MonoBehaviour
         //SFXManager.instance.PlayButtonSound();
     }
 
+    public void PlayTutorial()
+    {
+        SceneManager.LoadScene(1);
+    }
+
+    public void PlayLevel1()
+    {
+        SceneManager.LoadScene(2);
+    }
+
+    public void PlayLevel2()
+    {
+        SceneManager.LoadScene(2);
+    }
+
     public void QuitGame()
     {
         Debug.Log("Quit Game!");    
