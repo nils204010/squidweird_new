@@ -101,7 +101,7 @@ public class BeardManager : MonoBehaviour
         HandleDetachAllInput();
         HandleAutoAttach();
         //HandleAutoAttachSoftPull();
-        //UpdateAnchorPulses();
+        UpdateAnchorPulses();
 
         foreach (var strand in strands)
         {
