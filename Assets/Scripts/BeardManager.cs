@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine;
@@ -91,6 +92,8 @@ public class BeardManager : MonoBehaviour
 
     private void Update()
     {
+        HandleResetTest();
+        
         HandleCut();
         HandlePullForce();
         HandleSegmentSwitchWithKeepingAnchor();
@@ -629,13 +632,14 @@ public class BeardManager : MonoBehaviour
         UpdateStrands();
     }
 
+    private bool isResetting = false;
+
     private void HandlePullForce()
     {
+        if (isResetting) return; // Pull während Reset deaktiviert
         if (!Input.GetMouseButton(0)) return;
 
         BeardSegment seg = strands[activeStrandIndex].activeSegment;
-        //if (seg.IsAttached) return;
-
         Vector2 mousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
         Vector2 dir = mousePos - seg.rb.position;
 
@@ -648,6 +652,7 @@ public class BeardManager : MonoBehaviour
             seg.AttachToAnchor(anchorHit.collider.gameObject);
         }
     }
+
 
     private void HandleDetachInput()
     {
@@ -819,6 +824,65 @@ public class BeardManager : MonoBehaviour
         if (seg != null)
             Gizmos.DrawWireSphere(seg.rb.position, autoAttachRadius);
     }
+    public void ResetAll()
+    {
+        isResetting = true;  // Pull deaktivieren
+
+        // --- Physics reset & detach ---
+        DetachAll(); // Originale
+
+        if (clones != null)
+        {
+            foreach (var clone in clones)
+            {
+                foreach (var seg in clone.segments)
+                {
+                    seg.DetachFromAnchor(DetachReason.CloneCleanup);
+                    seg.rb.velocity = Vector2.zero;
+                    seg.rb.angularVelocity = 0f;
+                    seg.rb.Sleep();
+                }
+            }
+        }
+
+        foreach (var rb in GetComponentsInChildren<Rigidbody2D>())
+        {
+            rb.velocity = Vector2.zero;
+            rb.angularVelocity = 0f;
+            rb.Sleep();
+        }
+
+        // --- GameObjects löschen ---
+        foreach (Transform child in transform)
+            Destroy(child.gameObject);
+
+        foreach (var bridge in FindObjectsByType<BridgeColliderGenerator>(FindObjectsSortMode.None))
+            Destroy(bridge.gameObject);
+
+        clones?.Clear();
+        clones = null;
+        strands = null;
+        activeStrandIndex = 0;
+
+        // --- Beard neu generieren ---
+        GenerateBeard();
+        UpdateStrands();
+
+        isResetting = false; // Pull wieder aktiv
+
+        Debug.Log("Beard vollständig zurückgesetzt (inkl. Clones, Pull deaktiviert während Reset).");
+    }
+
+    
+    private void HandleResetTest()
+    {
+        if (Input.GetKeyDown(KeyCode.K))
+        {
+            ResetAll();
+        }
+    }
+
+
 
     // ==============================
     // BeardSegment Class

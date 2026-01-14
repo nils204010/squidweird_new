@@ -57,8 +57,8 @@ public class LevelManager : MonoBehaviour
     public void GameOver()
     {
         SFXManager.instance.PlayDeathSound(player.transform, 1f);
-
-        beardManager.DetachAll();
+        beardManager.ResetAll();
+        
         
         // Spiel einfrieren
         Time.timeScale = 0f;
@@ -133,6 +133,7 @@ public class LevelManager : MonoBehaviour
         // 1. Hide the Death Canvas immediately so the player sees the game
         gameOverCanvas.SetActive(false);   
         StartCoroutine(RespawnCoroutine());
+        
     }
 
     public void Respawn2()
