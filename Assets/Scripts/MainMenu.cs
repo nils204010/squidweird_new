@@ -30,7 +30,12 @@ public class MainMenu : MonoBehaviour
 
     public void PlayLevel2()
     {
-        SceneManager.LoadScene(2);
+        SceneManager.LoadScene(3);
+    }
+
+    public void PlayLevel3()
+    {
+        SceneManager.LoadScene(4);
     }
 
     public void QuitGame()

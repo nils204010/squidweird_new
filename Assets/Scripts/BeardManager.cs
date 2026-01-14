@@ -19,7 +19,7 @@ public class BeardManager : MonoBehaviour
     public static float frequency = 10f;
     public int initActSeg = 3;
     public int minimumSegs = 3;
-    public float pullForce = 50f;
+    public float pullForce = 10f;
 
     [Header("Segment Settings")]
     public float lineMultiplier = 1.2f;
