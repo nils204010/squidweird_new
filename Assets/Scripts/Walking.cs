@@ -9,13 +9,13 @@ public class Walking : MonoBehaviour
     public float childForceMultiplier = 0.7f;
 
     public Rigidbody2D rb;
-    public Transform groundCheck;       
-    public Vector2 groundCheckSize = new Vector2(0.8f, 0.1f);
-    public LayerMask groundLayer;       
+    public Transform groundCheck;
+    public LayerMask groundLayer;
 
     private bool isGrounded = false;
     private float moveInput;
-    
+
+    private int groundContacts = 0; // zählt Bodenkontakte
 
     void Update()
     {
@@ -23,37 +23,32 @@ public class Walking : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Space) && isGrounded)
         {
-            // Parent springen lassen (linearVelocity direkt setzen)
-            Vector2 parentVelocity = rb.linearVelocity;
+            // Spieler springen lassen
+            Vector2 parentVelocity = rb.velocity;
             parentVelocity.y = jumpForce;
-            rb.linearVelocity = parentVelocity;
+            rb.velocity = parentVelocity;
 
-            // Alle Kinder mit Rigidbody2D
+            // Kinder springen lassen
             Rigidbody2D[] childRigidbodies = GetComponentsInChildren<Rigidbody2D>();
             foreach (Rigidbody2D childRb in childRigidbodies)
             {
-                if (childRb != rb)  // Parent überspringen
+                if (childRb != rb)
                 {
-                    Vector2 v = childRb.linearVelocity;
+                    Vector2 v = childRb.velocity;
                     v.y = jumpForce * childForceMultiplier;
-                    childRb.linearVelocity = v;
+                    childRb.velocity = v;
                 }
             }
         }
     }
 
-
-
     void FixedUpdate()
     {
-        // --- GroundCheck ---
-        isGrounded = Physics2D.OverlapBox(groundCheck.position, groundCheckSize, 0f, groundLayer);
-
-        float vx = rb.linearVelocity.x;
+        float vx = rb.velocity.x;
 
         if (isGrounded)
         {
-            // Beschleunigen
+            // Bewegung
             if (moveInput != 0)
             {
                 if (Mathf.Abs(vx) < maxMoveSpeed)
@@ -61,11 +56,29 @@ public class Walking : MonoBehaviour
             }
             else
             {
-                // Schnell abbremsen
+                // Bremsen
                 if (Mathf.Abs(vx) > 0.1f)
                     rb.AddForce(new Vector2(-Mathf.Sign(vx) * brakeForce, 0), ForceMode2D.Force);
             }
         }
+    }
+
+    // --- Trigger für GroundCheck ---
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (((1 << other.gameObject.layer) & groundLayer) != 0)
+            groundContacts++;
+    }
+
+    private void OnTriggerExit2D(Collider2D other)
+    {
+        if (((1 << other.gameObject.layer) & groundLayer) != 0)
+            groundContacts--;
+    }
+
+    private void LateUpdate()
+    {
+        isGrounded = groundContacts > 0;
     }
 
     private void OnDrawGizmosSelected()
@@ -73,7 +86,9 @@ public class Walking : MonoBehaviour
         if (groundCheck != null)
         {
             Gizmos.color = Color.red;
-            Gizmos.DrawWireCube(groundCheck.position, groundCheckSize);
+            var col = groundCheck.GetComponent<Collider2D>();
+            if (col != null)
+                Gizmos.DrawWireCube(col.bounds.center, col.bounds.size);
         }
     }
 }

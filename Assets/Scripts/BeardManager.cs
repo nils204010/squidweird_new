@@ -15,9 +15,9 @@ public class BeardManager : MonoBehaviour
     public Rigidbody2D playerRb;
     public int StrandCount = 5;
     public int segmentCountPerStrand = 30;
-    public static float segmentSpacing = 0.6f;
-    public static float dampingRatio = 0.7f;
-    public static float frequency = 10f;
+    public float segmentSpacing = 0.6f;
+    public float dampingRatio = 0.7f;
+    public float frequency = 10f;
     public int initActSeg = 3;
     public int minimumSegs = 3;
     public float pullForce = 50f;
@@ -964,7 +964,7 @@ public class BeardManager : MonoBehaviour
             col.isTrigger = true;
 
             connectedBody = previous;
-            distance = BeardManager.segmentSpacing;
+            distance = manager.segmentSpacing;
 
             // SpringJoint erstellen
             if (visible && previous != null) AddJoint();            
@@ -978,8 +978,8 @@ public class BeardManager : MonoBehaviour
             joint.connectedBody = connectedBody;
             joint.autoConfigureConnectedAnchor = false;
             joint.distance = distance;
-            joint.dampingRatio = dampingRatio;
-            joint.frequency = frequency;
+            joint.dampingRatio = manager.dampingRatio;
+            joint.frequency = manager.frequency;
 
             Transform jointTransform = joint.transform;
             SFXManager.instance.PlayAddSegmentSound(jointTransform, 0.5f);
@@ -1148,9 +1148,9 @@ public class BeardManager : MonoBehaviour
             joint = rb.gameObject.AddComponent<SpringJoint2D>();
             joint.connectedBody = connectedBody;
             joint.autoConfigureConnectedAnchor = false;
-            joint.distance = segmentSpacing;
+            joint.distance = manager.segmentSpacing;
             joint.dampingRatio = 1;
-            joint.frequency = frequency * 100;
+            joint.frequency = manager.frequency * 100;
         }
         
         public void UpdateSegmentLineWidth(float initialWidth)
@@ -1178,7 +1178,7 @@ public class BeardManager : MonoBehaviour
                     return 0f;
 
                 float currentDistance = Vector2.Distance(rb.position, connectedBody.position);
-                float maxDistance = BeardManager.segmentSpacing * manager.maxStretch;
+                float maxDistance = manager.segmentSpacing * manager.maxStretch;
 
                 return Mathf.Clamp01(
                     Mathf.InverseLerp(distance, maxDistance, currentDistance)
