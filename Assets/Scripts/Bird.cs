@@ -140,13 +140,13 @@ public class Bird : MonoBehaviour
         if (proxy != null)
         {
             proxy.Break();
-            Destroy(gameObject);
+            //Destroy(gameObject);
             return;
         }
 
         if (despawnTriggerObject != null && col.gameObject == despawnTriggerObject)
         {
-            Destroy(gameObject);
+            //Destroy(gameObject);
             return;
         }
 
