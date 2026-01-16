@@ -838,7 +838,7 @@ public class BeardManager : MonoBehaviour
                 foreach (var seg in clone.segments)
                 {
                     seg.DetachFromAnchor(DetachReason.CloneCleanup);
-                    seg.rb.velocity = Vector2.zero;
+                    seg.rb.linearVelocity = Vector2.zero;
                     seg.rb.angularVelocity = 0f;
                     seg.rb.Sleep();
                 }
@@ -847,7 +847,7 @@ public class BeardManager : MonoBehaviour
 
         foreach (var rb in GetComponentsInChildren<Rigidbody2D>())
         {
-            rb.velocity = Vector2.zero;
+            rb.linearVelocity = Vector2.zero;
             rb.angularVelocity = 0f;
             rb.Sleep();
         }

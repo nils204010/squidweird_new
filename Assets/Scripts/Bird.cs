@@ -7,6 +7,15 @@ public class Bird : MonoBehaviour
     public float minSpeed = 2f;
     public float maxSpeed = 5f;
 
+    [Header("Path Movement")]
+    public Transform startPoint;
+    public Transform endPoint;
+
+    [Header("Follow Player")]
+    public bool followPlayer = false;
+    public Transform player;
+    public float followTolerance = 10f;
+
     [Header("Pause")]
     public float minPauseTime = 0.5f;
     public float maxPauseTime = 2f;
@@ -14,65 +23,94 @@ public class Bird : MonoBehaviour
 
     [Header("Shit")]
     public GameObject shitPrefab;
-    public float shitOffsetY = -0.3f;
 
-    [Header("References")]
+    [Header("Game Over")]
     public GameObject deathCanvas;
-    public BirdManager manager;
-
-    private float speed;
-    private int direction;
-    private bool isPaused = false;
-    private Camera cam;
 
     [Header("Despawn On Hit")]
-    public GameObject despawnTriggerObject; // Das Objekt, das den Bird despawnen lässt
+    public GameObject despawnTriggerObject;
 
+    private float speed;
+    private int direction = 1;
+    private bool isPaused;
+
+    private float minX;
+    private float maxX;
 
     void Start()
     {
-        cam = Camera.main;
-
         speed = Random.Range(minSpeed, maxSpeed);
-        direction = Random.value < 0.5f ? -1 : 1;
 
-        Vector3 scale = transform.localScale;
-        scale.x = Mathf.Abs(scale.x) * direction;
-        transform.localScale = scale;
+        if (startPoint != null && endPoint != null)
+        {
+            minX = Mathf.Min(startPoint.position.x, endPoint.position.x);
+            maxX = Mathf.Max(startPoint.position.x, endPoint.position.x);
+
+            direction = transform.position.x < maxX ? 1 : -1;
+            UpdateFlip();
+        }
     }
 
     void Update()
     {
-        Move();
-        CheckDespawn();
-    }
-
-    void Move()
-    {
         if (isPaused) return;
 
-        transform.position += Vector3.right * direction * speed * Time.deltaTime;
+        if (followPlayer && player != null)
+            FollowPlayer();
+        else
+            MoveOnPath();
 
         if (Random.value < pauseChance)
             StartCoroutine(PauseRoutine());
     }
 
+    void MoveOnPath()
+    {
+        transform.position += Vector3.right * direction * speed * Time.deltaTime;
+
+        if (transform.position.x <= minX)
+            SetDirection(1);
+
+        if (transform.position.x >= maxX)
+            SetDirection(-1);
+    }
+
+    void FollowPlayer()
+    {
+        float delta = player.position.x - transform.position.x;
+
+        if (Mathf.Abs(delta) <= followTolerance)
+            return;
+
+        direction = delta > 0 ? 1 : -1;
+        UpdateFlip();
+
+        transform.position += Vector3.right * direction * speed * Time.deltaTime;
+    }
+
+    void SetDirection(int dir)
+    {
+        if (direction == dir) return;
+        direction = dir;
+        UpdateFlip();
+    }
+
+    void UpdateFlip()
+    {
+        Vector3 scale = transform.localScale;
+        scale.x = Mathf.Abs(scale.x) * direction;
+        transform.localScale = scale;
+    }
+
     IEnumerator PauseRoutine()
     {
         isPaused = true;
-
         SpawnShit();
 
         yield return new WaitForSeconds(Random.Range(minPauseTime, maxPauseTime));
 
-        // zufällige Richtungsänderung
-        if (Random.value < 0.5f)
-        {
-            direction *= -1;
-            Vector3 scale = transform.localScale;
-            scale.x *= -1;
-            transform.localScale = scale;
-        }
+        if (!followPlayer && Random.value < 0.5f)
+            SetDirection(-direction);
 
         isPaused = false;
     }
@@ -81,25 +119,42 @@ public class Bird : MonoBehaviour
     {
         if (shitPrefab == null) return;
 
-        Vector3 spawnPos = transform.position;
-        BirdShit shitComp = shitPrefab.GetComponent<BirdShit>();
+        BirdShit shit = shitPrefab.GetComponent<BirdShit>();
+        Vector3 pos = transform.position;
 
-        if (shitComp != null)
+        if (shit != null)
         {
-            spawnPos.x += shitComp.spawnOffsetX;
-            spawnPos.y += shitComp.spawnOffsetY;
+            pos.x += shit.spawnOffsetX;
+            pos.y += shit.spawnOffsetY;
         }
 
-        GameObject s = Instantiate(
-            shitPrefab,
-            spawnPos,
-            Quaternion.identity
-        );
+        GameObject s = Instantiate(shitPrefab, pos, Quaternion.identity);
 
-        if (shitComp != null)
+        if (shit != null)
             s.GetComponent<BirdShit>().deathCanvas = deathCanvas;
     }
 
+    void OnTriggerEnter2D(Collider2D col)
+    {
+        BeardSegmentProxy proxy = col.GetComponent<BeardSegmentProxy>();
+        if (proxy != null)
+        {
+            proxy.Break();
+            Destroy(gameObject);
+            return;
+        }
+
+        if (despawnTriggerObject != null && col.gameObject == despawnTriggerObject)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        if (col.CompareTag("Player"))
+        {
+            TriggerGameOver();
+        }
+    }
 
     void TriggerGameOver()
     {
@@ -107,51 +162,5 @@ public class Bird : MonoBehaviour
             deathCanvas.SetActive(true);
 
         Time.timeScale = 0f;
-    }
-
-    void CheckDespawn()
-    {
-        float h = cam.orthographicSize * 2f;
-        float w = h * cam.aspect;
-        Vector3 c = cam.transform.position;
-
-        if (transform.position.x < c.x - w / 2f - 2f ||
-            transform.position.x > c.x + w / 2f + 2f)
-        {
-            // BirdManager informieren
-            if (manager != null)
-                manager.BirdDestroyed(this);
-
-            Destroy(gameObject);
-        }
-    }
-
-    void OnTriggerEnter2D(Collider2D col)
-    {
-        // Tentakel
-        BeardSegmentProxy proxy = col.GetComponent<BeardSegmentProxy>();
-        if (proxy != null)
-        {
-            proxy.Break();
-            if (manager != null)
-                manager.BirdDestroyed(this);
-            Destroy(gameObject);
-            return;
-        }
-
-        // Despawn bei Kontakt mit zuweisbarem Objekt
-        if (despawnTriggerObject != null && col.gameObject == despawnTriggerObject)
-        {
-            if (manager != null)
-                manager.BirdDestroyed(this);
-            Destroy(gameObject);
-            return;
-        }
-
-        // Player
-        if (col.CompareTag("Player"))
-        {
-            TriggerGameOver();
-        }
     }
 }

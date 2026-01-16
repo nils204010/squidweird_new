@@ -24,9 +24,9 @@ public class Walking : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Space) && isGrounded)
         {
             // Spieler springen lassen
-            Vector2 parentVelocity = rb.velocity;
+            Vector2 parentVelocity = rb.linearVelocity;
             parentVelocity.y = jumpForce;
-            rb.velocity = parentVelocity;
+            rb.linearVelocity = parentVelocity;
 
             // Kinder springen lassen
             Rigidbody2D[] childRigidbodies = GetComponentsInChildren<Rigidbody2D>();
@@ -34,9 +34,9 @@ public class Walking : MonoBehaviour
             {
                 if (childRb != rb)
                 {
-                    Vector2 v = childRb.velocity;
+                    Vector2 v = childRb.linearVelocity;
                     v.y = jumpForce * childForceMultiplier;
-                    childRb.velocity = v;
+                    childRb.linearVelocity = v;
                 }
             }
         }
@@ -44,7 +44,7 @@ public class Walking : MonoBehaviour
 
     void FixedUpdate()
     {
-        float vx = rb.velocity.x;
+        float vx = rb.linearVelocity.x;
 
         if (isGrounded)
         {
