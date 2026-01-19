@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 public class BirdShit : MonoBehaviour
 {
@@ -6,14 +7,10 @@ public class BirdShit : MonoBehaviour
     public GameObject deathCanvas;
 
     [Header("Spawn & Position")]
-    [Tooltip("Vertikaler Offset unterhalb des Birds beim Spawnen")]
     public float spawnOffsetY = -0.3f;
-
-    [Tooltip("Horizontaler Offset relativ zum Bird beim Spawnen")]
     public float spawnOffsetX = 0f;
 
     [Header("Despawn")]
-    [Tooltip("Zusatz-Offset unterhalb des Bildschirms, wann das Objekt zerstört wird")]
     public float despawnOffset = 2f;
 
     private Rigidbody2D rb;
@@ -29,6 +26,8 @@ public class BirdShit : MonoBehaviour
     {
         CheckDespawn();
     }
+
+    // ================= TRIGGER =================
 
     void OnTriggerEnter2D(Collider2D col)
     {
@@ -46,6 +45,18 @@ public class BirdShit : MonoBehaviour
             Destroy(gameObject);
         }
     }
+
+    // ================= COLLISION (Tilemap) =================
+
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        if (collision.collider.GetComponent<TilemapCollider2D>() != null)
+        {
+            Destroy(gameObject);
+        }
+    }
+
+    // ================= HELPERS =================
 
     void TriggerGameOver()
     {

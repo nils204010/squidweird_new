@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine;
@@ -14,9 +15,9 @@ public class BeardManager : MonoBehaviour
     public Rigidbody2D playerRb;
     public int StrandCount = 5;
     public int segmentCountPerStrand = 30;
-    public static float segmentSpacing = 0.6f;
-    public static float dampingRatio = 0.7f;
-    public static float frequency = 10f;
+    public float segmentSpacing = 0.6f;
+    public float dampingRatio = 0.7f;
+    public float frequency = 10f;
     public int initActSeg = 3;
     public int minimumSegs = 3;
     public float pullForce = 10f;
@@ -91,6 +92,8 @@ public class BeardManager : MonoBehaviour
 
     private void Update()
     {
+        HandleResetTest();
+        
         HandleCut();
         HandlePullForce();
         HandleSegmentSwitchWithKeepingAnchor();
@@ -382,12 +385,13 @@ public class BeardManager : MonoBehaviour
         // ActiveSegmentIndex des Klons auf das letzte sichtbare Segment setzen
         clone.activeSegmentIndex = segmentIndex > 0 ? segmentIndex - 1 : 0;
 
-        for (int i = segmentCountPerStrand - 1; i >= segmentIndex; i--)
+        for (int i = segmentCountPerStrand - 1; i > segmentIndex; i--)
         {
             strands[strandIndex].segments[i].DetachFromAnchor(DetachReason.Cut);
             strands[strandIndex].segments[i].HideSeg(); 
             strands[strandIndex].activeSegmentIndex = i - 1;
         }
+        strands[strandIndex].activeSegment.DetachFromAnchor();
         UpdateStrands();
     }
 
@@ -629,13 +633,14 @@ public class BeardManager : MonoBehaviour
         UpdateStrands();
     }
 
+    private bool isResetting = false;
+
     private void HandlePullForce()
     {
+        if (isResetting) return; // Pull während Reset deaktiviert
         if (!Input.GetMouseButton(0)) return;
 
         BeardSegment seg = strands[activeStrandIndex].activeSegment;
-        //if (seg.IsAttached) return;
-
         Vector2 mousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
         Vector2 dir = mousePos - seg.rb.position;
 
@@ -648,6 +653,7 @@ public class BeardManager : MonoBehaviour
             seg.AttachToAnchor(anchorHit.collider.gameObject);
         }
     }
+
 
     private void HandleDetachInput()
     {
@@ -819,6 +825,65 @@ public class BeardManager : MonoBehaviour
         if (seg != null)
             Gizmos.DrawWireSphere(seg.rb.position, autoAttachRadius);
     }
+    public void ResetAll()
+    {
+        isResetting = true;  // Pull deaktivieren
+
+        // --- Physics reset & detach ---
+        DetachAll(); // Originale
+
+        if (clones != null)
+        {
+            foreach (var clone in clones)
+            {
+                foreach (var seg in clone.segments)
+                {
+                    seg.DetachFromAnchor(DetachReason.CloneCleanup);
+                    seg.rb.linearVelocity = Vector2.zero;
+                    seg.rb.angularVelocity = 0f;
+                    seg.rb.Sleep();
+                }
+            }
+        }
+
+        foreach (var rb in GetComponentsInChildren<Rigidbody2D>())
+        {
+            rb.linearVelocity = Vector2.zero;
+            rb.angularVelocity = 0f;
+            rb.Sleep();
+        }
+
+        // --- GameObjects löschen ---
+        foreach (Transform child in transform)
+            Destroy(child.gameObject);
+
+        foreach (var bridge in FindObjectsByType<BridgeColliderGenerator>(FindObjectsSortMode.None))
+            Destroy(bridge.gameObject);
+
+        clones?.Clear();
+        clones = null;
+        strands = null;
+        activeStrandIndex = 0;
+
+        // --- Beard neu generieren ---
+        GenerateBeard();
+        UpdateStrands();
+
+        isResetting = false; // Pull wieder aktiv
+
+        Debug.Log("Beard vollständig zurückgesetzt (inkl. Clones, Pull deaktiviert während Reset).");
+    }
+
+    
+    private void HandleResetTest()
+    {
+        if (Input.GetKeyDown(KeyCode.K))
+        {
+            ResetAll();
+        }
+    }
+
+
 
     // ==============================
     // BeardSegment Class
@@ -900,7 +965,7 @@ public class BeardManager : MonoBehaviour
             col.isTrigger = true;
 
             connectedBody = previous;
-            distance = BeardManager.segmentSpacing;
+            distance = manager.segmentSpacing;
 
             // SpringJoint erstellen
             if (visible && previous != null) AddJoint();            
@@ -914,8 +979,8 @@ public class BeardManager : MonoBehaviour
             joint.connectedBody = connectedBody;
             joint.autoConfigureConnectedAnchor = false;
             joint.distance = distance;
-            joint.dampingRatio = dampingRatio;
-            joint.frequency = frequency;
+            joint.dampingRatio = manager.dampingRatio;
+            joint.frequency = manager.frequency;
 
             Transform jointTransform = joint.transform;
             SFXManager.instance.PlayAddSegmentSound(jointTransform, 0.5f);
@@ -1084,9 +1149,9 @@ public class BeardManager : MonoBehaviour
             joint = rb.gameObject.AddComponent<SpringJoint2D>();
             joint.connectedBody = connectedBody;
             joint.autoConfigureConnectedAnchor = false;
-            joint.distance = segmentSpacing;
+            joint.distance = manager.segmentSpacing;
             joint.dampingRatio = 1;
-            joint.frequency = frequency * 100;
+            joint.frequency = manager.frequency * 100;
         }
         
         public void UpdateSegmentLineWidth(float initialWidth)
@@ -1114,7 +1179,7 @@ public class BeardManager : MonoBehaviour
                     return 0f;
 
                 float currentDistance = Vector2.Distance(rb.position, connectedBody.position);
-                float maxDistance = BeardManager.segmentSpacing * manager.maxStretch;
+                float maxDistance = manager.segmentSpacing * manager.maxStretch;
 
                 return Mathf.Clamp01(
                     Mathf.InverseLerp(distance, maxDistance, currentDistance)
