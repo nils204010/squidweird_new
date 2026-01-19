@@ -385,12 +385,13 @@ public class BeardManager : MonoBehaviour
         // ActiveSegmentIndex des Klons auf das letzte sichtbare Segment setzen
         clone.activeSegmentIndex = segmentIndex > 0 ? segmentIndex - 1 : 0;
 
-        for (int i = segmentCountPerStrand - 1; i >= segmentIndex; i--)
+        for (int i = segmentCountPerStrand - 1; i > segmentIndex; i--)
         {
             strands[strandIndex].segments[i].DetachFromAnchor(DetachReason.Cut);
             strands[strandIndex].segments[i].HideSeg(); 
             strands[strandIndex].activeSegmentIndex = i - 1;
         }
+        strands[strandIndex].activeSegment.DetachFromAnchor();
         UpdateStrands();
     }
 
