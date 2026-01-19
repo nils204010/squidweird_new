@@ -15,106 +15,77 @@ public class Walking : MonoBehaviour
     public LayerMask groundLayer;
 
     [Header("Visuals")]
-    public Animator bodyAnimator;   // Animator auf Head
-    public Animator eyesAnimator;   // Animator auf Eyes
-    public SpriteRenderer spriteRenderer; // SpriteRenderer für Flip
+    public Animator bodyAnimator;      // Animator auf Head
+    public Animator eyesAnimator;      // Animator auf Eyes
+    public SpriteRenderer spriteRenderer; // NUR das Körper-Sprite!
 
     private bool isGrounded = false;
     private float moveInput;
     private int groundContacts = 0;
 
-    // Jump / Animation State
     private bool isJumping = false;
     private int jumpDirection = 1; // -1 = links, +1 = rechts
 
     void Awake()
     {
-        // Body Animator auf Head automatisch finden
         if (bodyAnimator == null)
-        {
-            Transform head = transform.Find("Head");
-            if (head != null)
-                bodyAnimator = head.GetComponent<Animator>();
-        }
+            bodyAnimator = transform.Find("Head")?.GetComponent<Animator>();
 
-        // Eyes Animator auf Eyes automatisch finden
         if (eyesAnimator == null)
-        {
-            Transform eyes = transform.Find("Eyes");
-            if (eyes != null)
-                eyesAnimator = eyes.GetComponent<Animator>();
-        }
+            eyesAnimator = transform.Find("Eyes")?.GetComponent<Animator>();
 
-        // SpriteRenderer für Flip
+        // ⚠️ WICHTIG: explizit NUR das Body-Sprite
         if (spriteRenderer == null)
-            spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+            spriteRenderer = transform.Find("Head/BodySprite")?.GetComponent<SpriteRenderer>();
 
-        // Fehlerprüfung
         if (bodyAnimator == null)
             Debug.LogError("Walking: Kein Body Animator gefunden!");
-        if (eyesAnimator == null)
-            Debug.LogWarning("Walking: Kein Eyes Animator gefunden! Augen werden nicht gesteuert.");
         if (spriteRenderer == null)
-            Debug.LogError("Walking: Kein SpriteRenderer gefunden!");
+            Debug.LogError("Walking: Kein Body SpriteRenderer gefunden!");
     }
 
     void Update()
     {
         moveInput = Input.GetAxisRaw("Horizontal");
 
-        // --- Sprite spiegeln ---
+        // -------- NUR SPRITE SPIEGELN --------
         if (moveInput < 0)
-        {
-            Vector3 scale = spriteRenderer.transform.localScale;
-            scale.x = -Mathf.Abs(scale.x);
-            spriteRenderer.transform.localScale = scale;
-        }
+            spriteRenderer.flipX = true;
         else if (moveInput > 0)
-        {
-            Vector3 scale = spriteRenderer.transform.localScale;
-            scale.x = Mathf.Abs(scale.x);
-            spriteRenderer.transform.localScale = scale;
-        }
+            spriteRenderer.flipX = false;
 
-        // --- Walking Bool ---
+        // -------- WALKING BOOL --------
         bool isWalking = isGrounded && Mathf.Abs(moveInput) > 0.01f;
-        if (bodyAnimator != null)
-            bodyAnimator.SetBool("isWalking", isWalking);
+        bodyAnimator?.SetBool("isWalking", isWalking);
 
-        // --- Augen nur anzeigen, wenn auf dem Boden ---
+        // -------- EYES --------
         if (eyesAnimator != null)
         {
             eyesAnimator.gameObject.SetActive(isGrounded);
-
             if (isGrounded)
-                UpdateEyesLookDirection(); // nur Blickrichtung setzen, wenn sichtbar
+                UpdateEyesLookDirection();
         }
 
-        // --- Springen ---
+        // -------- JUMP --------
         if (Input.GetKeyDown(KeyCode.Space) && isGrounded)
         {
             jumpDirection = moveInput < 0 ? -1 : 1;
             isJumping = true;
 
-            if (bodyAnimator != null)
-            {
-                bodyAnimator.SetBool("isJumpingRight", jumpDirection == 1);
-                bodyAnimator.SetBool("isJumpingLeft", jumpDirection == -1);
-            }
+            bodyAnimator?.SetBool("isJumpingRight", jumpDirection == 1);
+            bodyAnimator?.SetBool("isJumpingLeft", jumpDirection == -1);
 
-            Vector2 parentVelocity = rb.linearVelocity;
-            parentVelocity.y = jumpForce;
-            rb.linearVelocity = parentVelocity;
+            Vector2 v = rb.linearVelocity;
+            v.y = jumpForce;
+            rb.linearVelocity = v;
 
-            // Kinder springen lassen
-            Rigidbody2D[] childRigidbodies = GetComponentsInChildren<Rigidbody2D>();
-            foreach (Rigidbody2D childRb in childRigidbodies)
+            foreach (Rigidbody2D child in GetComponentsInChildren<Rigidbody2D>())
             {
-                if (childRb != rb)
+                if (child != rb)
                 {
-                    Vector2 v = childRb.linearVelocity;
-                    v.y = jumpForce * childForceMultiplier;
-                    childRb.linearVelocity = v;
+                    Vector2 cv = child.linearVelocity;
+                    cv.y = jumpForce * childForceMultiplier;
+                    child.linearVelocity = cv;
                 }
             }
         }
@@ -126,25 +97,17 @@ public class Walking : MonoBehaviour
 
         if (isGrounded)
         {
-            if (moveInput != 0)
-            {
-                if (Mathf.Abs(vx) < maxMoveSpeed)
-                    rb.AddForce(new Vector2(moveInput * moveForce, 0), ForceMode2D.Force);
-            }
-            else
-            {
-                if (Mathf.Abs(vx) > 0.1f)
-                    rb.AddForce(new Vector2(-Mathf.Sign(vx) * brakeForce, 0), ForceMode2D.Force);
-            }
+            if (moveInput != 0 && Mathf.Abs(vx) < maxMoveSpeed)
+                rb.AddForce(Vector2.right * moveInput * moveForce);
+            else if (Mathf.Abs(vx) > 0.1f)
+                rb.AddForce(Vector2.left * Mathf.Sign(vx) * brakeForce);
         }
     }
 
     private void UpdateEyesLookDirection()
     {
-        if (eyesAnimator == null) return;
-
-        Vector3 mouseWorldPos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-        Vector2 delta = mouseWorldPos - transform.position;
+        Vector3 mouse = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+        Vector2 delta = mouse - transform.position;
 
         bool left = delta.x < 0f;
         bool up = delta.y > 0f;
@@ -155,7 +118,6 @@ public class Walking : MonoBehaviour
         eyesAnimator.SetBool("isLookingRightDown", !left && !up);
     }
 
-    // --- GroundCheck ---
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (((1 << other.gameObject.layer) & groundLayer) != 0)
@@ -173,26 +135,11 @@ public class Walking : MonoBehaviour
         bool wasGrounded = isGrounded;
         isGrounded = groundContacts > 0;
 
-        // Landung → Animation stoppen
         if (!wasGrounded && isGrounded && isJumping)
         {
             isJumping = false;
-            if (bodyAnimator != null)
-            {
-                bodyAnimator.SetBool("isJumpingRight", false);
-                bodyAnimator.SetBool("isJumpingLeft", false);
-            }
-        }
-    }
-
-    private void OnDrawGizmosSelected()
-    {
-        if (groundCheck != null)
-        {
-            Gizmos.color = Color.red;
-            var col = groundCheck.GetComponent<Collider2D>();
-            if (col != null)
-                Gizmos.DrawWireCube(col.bounds.center, col.bounds.size);
+            bodyAnimator?.SetBool("isJumpingRight", false);
+            bodyAnimator?.SetBool("isJumpingLeft", false);
         }
     }
 }
