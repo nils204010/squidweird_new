@@ -73,6 +73,12 @@ public class BeardManager : MonoBehaviour
     //Clones
     private List<Strand> clones;
 
+
+    //fix exe
+    private bool isPulling = false;
+    private Vector2 pullDirection;
+    private BeardSegment pullingSegment; // Um zu wissen, wen wir ziehen
+
     // ==============================
     // Unity Lifecycle
     // ==============================
@@ -152,6 +158,7 @@ public class BeardManager : MonoBehaviour
     
     void FixedUpdate()
     {
+        UpdateInvisibleSegments();
         Vector2 playerPos = transform.position;
 
         // nächstes Segment unter dem Spieler finden
@@ -170,6 +177,11 @@ public class BeardManager : MonoBehaviour
                     return;
                 }
             }
+        }
+
+        if (isPulling && pullingSegment != null) 
+        {
+            pullingSegment.rb.AddForce(pullDirection * pullForce, ForceMode2D.Force);
         }
     }
 
@@ -635,22 +647,28 @@ public class BeardManager : MonoBehaviour
 
     private bool isResetting = false;
 
-    private void HandlePullForce()
+    //new fix exe
+    private void HandlePullForce() 
     {
-        if (isResetting) return; // Pull während Reset deaktiviert
+        isPulling = false; // Reset
+        if (isResetting) return;
         if (!Input.GetMouseButton(0)) return;
 
-        BeardSegment seg = strands[activeStrandIndex].activeSegment;
+        pullingSegment = strands[activeStrandIndex].activeSegment;
         Vector2 mousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-        Vector2 dir = mousePos - seg.rb.position;
+        Vector2 dir = mousePos - pullingSegment.rb.position;
 
         if (dir.magnitude > 1f) dir = dir.normalized;
-        seg.rb.AddForce(dir * pullForce, ForceMode2D.Force);
+        
+        // Speichere Daten für FixedUpdate
+        pullDirection = dir;
+        isPulling = true; 
 
-        RaycastHit2D anchorHit = Physics2D.Raycast(seg.rb.position, Vector2.zero, 0f, anchorLayer);
-        if (anchorHit.collider != null)
-        {
-            seg.AttachToAnchor(anchorHit.collider.gameObject);
+        // Raycast Logik kann hier bleiben oder auch in FixedUpdate, 
+        // da es nur einmal passiert (Attach), ist es hier okay.
+        RaycastHit2D anchorHit = Physics2D.Raycast(pullingSegment.rb.position, Vector2.zero, 0f, anchorLayer);
+        if (anchorHit.collider != null) {
+            pullingSegment.AttachToAnchor(anchorHit.collider.gameObject);
         }
     }
 
