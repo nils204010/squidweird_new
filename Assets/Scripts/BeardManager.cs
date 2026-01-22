@@ -63,6 +63,10 @@ public class BeardManager : MonoBehaviour
     public float softPullForce = 25f;
     public float attachDistance = 0.25f;
 
+   [Header("Biomass Connection")]
+    public SquidBiomass biomassController; // Referenz zum neuen Skript
+    public float biomassCostPerSegment = 1.0f;
+
     // ==============================
     // Private Fields
     // ==============================
@@ -88,6 +92,7 @@ public class BeardManager : MonoBehaviour
 
         GenerateBeard();
         UpdateStrands();
+
     }
 
     private void Update()
@@ -569,13 +574,27 @@ public class BeardManager : MonoBehaviour
     {
         Strand strand = strands[activeStrandIndex];
 
+        // W = VERLÄNGERN (Kostet Masse)
         HandleKey(KeyCode.W, ref wTimer, () =>
         {
+            // PRÜFUNG: Haben wir ein Biomass-Skript UND genug Masse?
+            if (biomassController != null)
+            {
+                if (!biomassController.HasEnoughBiomass(biomassCostPerSegment)) 
+                {
+                    return; // Nicht genug Masse -> Abbruch
+                }
+            }
+
             if (strand.activeSegmentIndex < strand.segments.Length - 1)
             {
                 BeardSegment oldActive = strand.activeSegment;
                 bool wasAttached = oldActive.IsAttached;
                 GameObject oldAnchor = oldActive.attachedAnchor;
+
+                // BEZAHLEN
+                if (biomassController != null) 
+                    biomassController.SpendBiomass(biomassCostPerSegment);
 
                 strand.activeSegmentIndex++;
                 BeardSegment newActive = strand.activeSegment;
@@ -591,6 +610,7 @@ public class BeardManager : MonoBehaviour
             }
         });
 
+        // S = VERKÜRZEN (Gibt Masse zurück)
         HandleKey(KeyCode.S, ref sTimer, () =>
         {
             if (strand.activeSegmentIndex > minimumSegs)
@@ -602,6 +622,10 @@ public class BeardManager : MonoBehaviour
                 strand.segments[strand.activeSegmentIndex].HideSeg();
                 strand.activeSegmentIndex--;
                 BeardSegment newActive = strand.activeSegment;
+
+                // ZURÜCKBEKOMMEN
+                if (biomassController != null) 
+                    biomassController.GainBiomass(biomassCostPerSegment);
 
                 if (wasAttached && oldAnchor != null)
                 {
@@ -829,6 +853,12 @@ public class BeardManager : MonoBehaviour
     {
         isResetting = true;  // Pull deaktivieren
 
+        //biomasse zurücksetzen
+        if (biomassController != null)
+        {
+            biomassController.ResetBiomass(10f); // 10f oder dein Startwert
+        }
+
         // --- Physics reset & detach ---
         DetachAll(); // Originale
 
@@ -882,7 +912,6 @@ public class BeardManager : MonoBehaviour
             ResetAll();
         }
     }
-
 
 
     // ==============================
