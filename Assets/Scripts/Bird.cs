@@ -30,6 +30,8 @@ public class Bird : MonoBehaviour
     [Header("Despawn On Hit")]
     public GameObject despawnTriggerObject;
 
+   
+
     private float speed;
     private int direction = 1;
     private bool isPaused;
@@ -132,6 +134,8 @@ public class Bird : MonoBehaviour
 
         if (shit != null)
             s.GetComponent<BirdShit>().deathCanvas = deathCanvas;
+
+        SFXManager.instance.PlaySeagullShitSound(s.transform, 0.5f);
     }
 
     void OnTriggerEnter2D(Collider2D col)
@@ -141,6 +145,7 @@ public class Bird : MonoBehaviour
         {
             proxy.Break();
             //Destroy(gameObject);
+            SFXManager.instance.PlayShitSplashSound(proxy.transform, 0.5f);
             return;
         }
 
@@ -152,6 +157,7 @@ public class Bird : MonoBehaviour
 
         if (col.CompareTag("Player"))
         {
+            SFXManager.instance.PlayShitSplashSound(proxy.transform, 0.5f);
             TriggerGameOver();
         }
     }

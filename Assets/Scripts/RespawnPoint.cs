@@ -19,6 +19,7 @@ public class RespawnPoint : MonoBehaviour
         if (collision.CompareTag("Player"))
         {
             levelManager.ActivateRespawnPoint(this);
+            SFXManager.instance.PlayRaiseFlagSound(collision.transform, 0.5f);
         }
     }
 }
