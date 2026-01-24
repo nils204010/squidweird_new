@@ -15,9 +15,13 @@ public class Walking : MonoBehaviour
     public LayerMask groundLayer;
 
     [Header("Visuals")]
-    public Animator bodyAnimator;      // Animator auf Head
-    public Animator eyesAnimator;      // Animator auf Eyes
-    public SpriteRenderer spriteRenderer; // NUR das Körper-Sprite!
+    public Animator bodyAnimator;          // Animator auf Head
+    public Animator eyesAnimator;          // Animator auf Eyes
+    public SpriteRenderer spriteRenderer;  // NUR das Körper-Sprite!
+
+    [Header("Eyes Jump Offset")]
+    public float eyesJumpOffsetY = 0.08f;   // ca. 2–4 Pixel (je nach PPU)
+    public float eyesReturnSpeed = 12f;
 
     private bool isGrounded = false;
     private float moveInput;
@@ -25,6 +29,10 @@ public class Walking : MonoBehaviour
 
     private bool isJumping = false;
     private int jumpDirection = 1; // -1 = links, +1 = rechts
+
+    private Transform eyesTransform;
+    private Vector3 eyesDefaultLocalPos;
+    private bool eyesOffsetActive = false;
 
     void Awake()
     {
@@ -42,6 +50,12 @@ public class Walking : MonoBehaviour
             Debug.LogError("Walking: Kein Body Animator gefunden!");
         if (spriteRenderer == null)
             Debug.LogError("Walking: Kein Body SpriteRenderer gefunden!");
+
+        if (eyesAnimator != null)
+        {
+            eyesTransform = eyesAnimator.transform;
+            eyesDefaultLocalPos = eyesTransform.localPosition;
+        }
     }
 
     void Update()
@@ -61,9 +75,8 @@ public class Walking : MonoBehaviour
         // -------- EYES --------
         if (eyesAnimator != null)
         {
-            eyesAnimator.gameObject.SetActive(isGrounded);
-            if (isGrounded)
-                UpdateEyesLookDirection();
+            eyesAnimator.gameObject.SetActive(true);
+            UpdateEyesLookDirection();
         }
 
         // -------- JUMP --------
@@ -74,6 +87,15 @@ public class Walking : MonoBehaviour
 
             bodyAnimator?.SetBool("isJumpingRight", jumpDirection == 1);
             bodyAnimator?.SetBool("isJumpingLeft", jumpDirection == -1);
+
+            // Eyes nach oben offsetten
+            if (eyesTransform != null)
+            {
+                Vector3 p = eyesDefaultLocalPos;
+                p.y += eyesJumpOffsetY;
+                eyesTransform.localPosition = p;
+                eyesOffsetActive = true;
+            }
 
             Vector2 v = rb.linearVelocity;
             v.y = jumpForce;
@@ -135,11 +157,26 @@ public class Walking : MonoBehaviour
         bool wasGrounded = isGrounded;
         isGrounded = groundContacts > 0;
 
+        // Landing
         if (!wasGrounded && isGrounded && isJumping)
         {
             isJumping = false;
+
             bodyAnimator?.SetBool("isJumpingRight", false);
             bodyAnimator?.SetBool("isJumpingLeft", false);
+
+            // Eyes zurücksetzen
+            eyesOffsetActive = false;
+        }
+
+        // Smooth Eyes Return
+        if (eyesTransform != null && !eyesOffsetActive)
+        {
+            eyesTransform.localPosition = Vector3.Lerp(
+                eyesTransform.localPosition,
+                eyesDefaultLocalPos,
+                Time.deltaTime * eyesReturnSpeed
+            );
         }
     }
 }
