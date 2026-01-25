@@ -258,6 +258,8 @@ public class Bird : MonoBehaviour
 
         if (shit != null)
             s.GetComponent<BirdShit>().deathCanvas = deathCanvas;
+
+        SFXManager.instance.PlaySeagullShitSound(s.transform, 0.5f);
     }
 
     void OnTriggerEnter2D(Collider2D col)
@@ -273,13 +275,14 @@ public class Bird : MonoBehaviour
         // 🗑️ Optionaler Despawn-Trigger
         if (despawnTriggerObject != null && col.gameObject == despawnTriggerObject)
         {
-            // Destroy(gameObject);
+            Destroy(gameObject);
             return;
         }
 
         // 💀 Player getroffen
         if (col.CompareTag("Player"))
         {
+            SFXManager.instance.PlayShitSplashSound(proxy.transform, 0.5f);
             TriggerGameOver();
         }
     }

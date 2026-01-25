@@ -104,4 +104,14 @@ public class SFXManager : MonoBehaviour
     {
         PlaySoundFXClip(audioClip[12], spawnTransform, volume);
     }
+
+    public void PlayShitSplashSound(Transform spawnTransform, float volume)
+    {
+        PlaySoundFXClip(audioClip[13], spawnTransform, volume);
+    }
+
+    public void PlayRaiseFlagSound(Transform spawnTransform, float volume)
+    {
+        PlaySoundFXClip(audioClip[14], spawnTransform, volume);
+    }
 }
