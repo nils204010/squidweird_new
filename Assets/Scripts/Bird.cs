@@ -151,7 +151,7 @@ public class Bird : MonoBehaviour
 
         if (despawnTriggerObject != null && col.gameObject == despawnTriggerObject)
         {
-            //Destroy(gameObject);
+            Destroy(gameObject);
             return;
         }
 
