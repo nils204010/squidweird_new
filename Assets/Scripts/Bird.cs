@@ -7,19 +7,33 @@ public class Bird : MonoBehaviour
     public float minSpeed = 2f;
     public float maxSpeed = 5f;
 
-    [Header("Path Movement")]
+    [Header("Territory")]
     public Transform startPoint;
     public Transform endPoint;
 
+    [Header("Activation")]
+    public Transform activationTriggerX;   // Leeres GameObject
+    public Transform player;
+
     [Header("Follow Player")]
     public bool followPlayer = false;
-    public Transform player;
     public float followTolerance = 10f;
 
     [Header("Pause")]
     public float minPauseTime = 0.5f;
     public float maxPauseTime = 2f;
     public float pauseChance = 0.01f;
+
+    [Header("Warning")]
+    public GameObject warningSpritePrefab;
+    public float warningDuration = 0.3f;
+    public float warningScreenOffset = 0.5f;
+    [Range(0f, 0.5f)]
+    public float warningScreenInset = 0.15f; 
+    public float warningDisappearDistance = 0.3f; 
+    public float warningPlayerOffsetX = 0f; 
+
+
 
     [Header("Shit")]
     public GameObject shitPrefab;
@@ -30,31 +44,55 @@ public class Bird : MonoBehaviour
     [Header("Despawn On Hit")]
     public GameObject despawnTriggerObject;
 
-   
+    float speed;
+    int direction;
+    bool isPaused;
+    bool isActive = false;
+    bool enteredTerritory = false;
+    bool warningShown = false;
 
-    private float speed;
-    private int direction = 1;
-    private bool isPaused;
+    float minX;
+    float maxX;
 
-    private float minX;
-    private float maxX;
+    Camera cam;
 
     void Start()
     {
         speed = Random.Range(minSpeed, maxSpeed);
+        cam = Camera.main;
 
-        if (startPoint != null && endPoint != null)
-        {
-            minX = Mathf.Min(startPoint.position.x, endPoint.position.x);
-            maxX = Mathf.Max(startPoint.position.x, endPoint.position.x);
+        minX = Mathf.Min(startPoint.position.x, endPoint.position.x);
+        maxX = Mathf.Max(startPoint.position.x, endPoint.position.x);
 
-            direction = transform.position.x < maxX ? 1 : -1;
-            UpdateFlip();
-        }
+        // Richtung INS Territorium
+        if (transform.position.x < minX)
+            direction = 1;
+        else if (transform.position.x > maxX)
+            direction = -1;
+        else
+            direction = Random.value < 0.5f ? 1 : -1;
+
+        UpdateFlip();
+
+        if (activationTriggerX == null)
+            isActive = true;
     }
+
 
     void Update()
     {
+        if (!isActive)
+        {
+            CheckActivation();
+            return;
+        }
+
+        if (!enteredTerritory)
+        {
+            MoveIntoTerritory();
+            return;
+        }
+
         if (isPaused) return;
 
         if (followPlayer && player != null)
@@ -65,6 +103,99 @@ public class Bird : MonoBehaviour
         if (Random.value < pauseChance)
             StartCoroutine(PauseRoutine());
     }
+
+    void CheckActivation()
+    {
+        if (player == null || activationTriggerX == null) return;
+
+        if (player.position.x >= activationTriggerX.position.x)
+            isActive = true;
+    }
+
+    void MoveIntoTerritory()
+    {
+        transform.position += Vector3.right * direction * speed * Time.deltaTime;
+
+        CheckWarning();
+
+        if (transform.position.x >= minX && transform.position.x <= maxX)
+        {
+            enteredTerritory = true;
+            direction = Random.value < 0.5f ? 1 : -1;
+            UpdateFlip();
+        }
+    }
+
+    void CheckWarning()
+    {
+        if (warningShown || warningSpritePrefab == null || cam == null)
+            return;
+
+        float edgeX = direction > 0 ? minX : maxX;
+
+        Vector3 viewportPos = cam.WorldToViewportPoint(
+            new Vector3(edgeX, transform.position.y, 0f)
+        );
+
+        // Noch außerhalb des Screens?
+        if (viewportPos.x > 0f && viewportPos.x < 1f)
+        {
+            warningShown = true;
+            StartCoroutine(ShowWarning());
+            Debug.Log("Warning triggered");
+
+        }
+    }
+
+
+    IEnumerator ShowWarning()
+    {
+        GameObject w = Instantiate(warningSpritePrefab);
+
+        SpriteRenderer sr = w.GetComponent<SpriteRenderer>();
+        if (sr != null)
+            sr.sortingOrder = 100;
+
+        while (true)
+        {
+            if (player == null)
+                break;
+
+            float screenX = direction > 0
+                ? warningScreenInset
+                : 1f - warningScreenInset;
+
+            float birdViewportY =
+                cam.WorldToViewportPoint(transform.position).y;
+
+
+            Vector3 viewportPos = new Vector3(
+                screenX,
+                birdViewportY,
+                cam.nearClipPlane
+            );
+
+            Vector3 worldPos = cam.ViewportToWorldPoint(viewportPos);
+            worldPos.z = 0f;
+
+            // 🔒 Hält konstanten Welt-Abstand zum Player
+            worldPos.x = player.position.x + warningPlayerOffsetX;
+
+            w.transform.position = worldPos;
+
+            // ❌ Verschwinden kurz vor Treffpunkt
+            float distance = Mathf.Abs(transform.position.x - w.transform.position.x);
+            if (distance <= warningDisappearDistance)
+                break;
+
+            yield return null;
+        }
+
+        Destroy(w);
+    }
+
+
+
 
     void MoveOnPath()
     {
@@ -84,9 +215,7 @@ public class Bird : MonoBehaviour
         if (Mathf.Abs(delta) <= followTolerance)
             return;
 
-        direction = delta > 0 ? 1 : -1;
-        UpdateFlip();
-
+        SetDirection(delta > 0 ? 1 : -1);
         transform.position += Vector3.right * direction * speed * Time.deltaTime;
     }
 
@@ -108,12 +237,7 @@ public class Bird : MonoBehaviour
     {
         isPaused = true;
         SpawnShit();
-
         yield return new WaitForSeconds(Random.Range(minPauseTime, maxPauseTime));
-
-        if (!followPlayer && Random.value < 0.5f)
-            SetDirection(-direction);
-
         isPaused = false;
     }
 
@@ -140,27 +264,29 @@ public class Bird : MonoBehaviour
 
     void OnTriggerEnter2D(Collider2D col)
     {
+        // ✂️ Strähnen durchschneiden
         BeardSegmentProxy proxy = col.GetComponent<BeardSegmentProxy>();
         if (proxy != null)
         {
             proxy.Break();
-            //Destroy(gameObject);
-            SFXManager.instance.PlayShitSplashSound(proxy.transform, 0.5f);
             return;
         }
 
+        // 🗑️ Optionaler Despawn-Trigger
         if (despawnTriggerObject != null && col.gameObject == despawnTriggerObject)
         {
             Destroy(gameObject);
             return;
         }
 
+        // 💀 Player getroffen
         if (col.CompareTag("Player"))
         {
             SFXManager.instance.PlayShitSplashSound(proxy.transform, 0.5f);
             TriggerGameOver();
         }
     }
+
 
     void TriggerGameOver()
     {
