@@ -4,234 +4,175 @@ using System.Collections;
 public class Bird : MonoBehaviour
 {
     [Header("Movement")]
-    public float minSpeed = 2f;
-    public float maxSpeed = 5f;
+    public float minSpeed = 3f;
+    public float maxSpeed = 6f;
 
     [Header("Territory")]
     public Transform startPoint;
     public Transform endPoint;
 
-    [Header("Activation")]
-    public Transform activationTriggerX;   // Leeres GameObject
-    public Transform player;
-
-    [Header("Follow Player")]
-    public bool followPlayer = false;
-    public float followTolerance = 10f;
-
-    [Header("Pause")]
+    [Header("Pause & Randomness")]
     public float minPauseTime = 0.5f;
     public float maxPauseTime = 2f;
     public float pauseChance = 0.01f;
+    [Range(0f, 1f)]
+    public float randomTurnChance = 0.3f; 
 
-    [Header("Warning")]
+    [Header("Warning (At Player)")]
     public GameObject warningSpritePrefab;
-    public float warningDuration = 0.3f;
-    public float warningScreenOffset = 0.5f;
-    [Range(0f, 0.5f)]
-    public float warningScreenInset = 0.15f; 
-    public float warningDisappearDistance = 0.3f; 
+    public Transform player; 
+    public float warningDisappearDistance = 1.0f; 
     public float warningPlayerOffsetX = 0f; 
 
-
-
-    [Header("Shit")]
+    [Header("Shit & Feedback")]
     public GameObject shitPrefab;
-
-    [Header("Game Over")]
     public GameObject deathCanvas;
 
-    [Header("Despawn On Hit")]
+    [Header("Despawn")]
     public GameObject despawnTriggerObject;
 
-    float speed;
-    int direction;
-    bool isPaused;
-    bool isActive = false;
-    bool enteredTerritory = false;
-    bool warningShown = false;
+    [Header("Activation")]
+    public bool startActive = false;
 
-    float minX;
-    float maxX;
+    // --- Interne Variablen ---
+    private float currentSpeed;
+    private int direction;
+    private bool isPaused;
+    private bool isActive;
+    private bool enteredTerritory;
+    private bool warningShown;
 
-    Camera cam;
+    private float minX;
+    private float maxX;
+    private float nextDirectionChangeTime;
+    private Camera cam;
 
     void Start()
     {
-        speed = Random.Range(minSpeed, maxSpeed);
+        isActive = startActive;
+        currentSpeed = Random.Range(minSpeed, maxSpeed);
         cam = Camera.main;
 
-        minX = Mathf.Min(startPoint.position.x, endPoint.position.x);
-        maxX = Mathf.Max(startPoint.position.x, endPoint.position.x);
+        if (startPoint != null && endPoint != null)
+        {
+            minX = Mathf.Min(startPoint.position.x, endPoint.position.x);
+            maxX = Mathf.Max(startPoint.position.x, endPoint.position.x);
+        }
 
-        // Richtung INS Territorium
-        if (transform.position.x < minX)
-            direction = 1;
-        else if (transform.position.x > maxX)
-            direction = -1;
-        else
-            direction = Random.value < 0.5f ? 1 : -1;
+        // Start-Richtung: Fliege dorthin, wo das Territorium liegt
+        if (transform.position.x < minX) direction = 1;
+        else if (transform.position.x > maxX) direction = -1;
+        else direction = Random.value < 0.5f ? 1 : -1;
 
         UpdateFlip();
-
-        if (activationTriggerX == null)
-            isActive = true;
+        SetNextRandomTurnTime();
     }
-
 
     void Update()
     {
-        if (!isActive)
-        {
-            CheckActivation();
-            return;
-        }
+        if (!isActive || isPaused) return;
+
+        // Bewegung nur auf der X-Achse
+        transform.position += Vector3.right * direction * currentSpeed * Time.deltaTime;
 
         if (!enteredTerritory)
         {
-            MoveIntoTerritory();
-            return;
+            CheckEnteringTerritory();
+            CheckWarningTrigger();
         }
-
-        if (isPaused) return;
-
-        if (followPlayer && player != null)
-            FollowPlayer();
         else
-            MoveOnPath();
-
-        if (Random.value < pauseChance)
-            StartCoroutine(PauseRoutine());
+        {
+            HandlePatrolLogic();
+        }
     }
 
-    void CheckActivation()
+    private void CheckEnteringTerritory()
     {
-        if (player == null || activationTriggerX == null) return;
-
-        if (player.position.x >= activationTriggerX.position.x)
-            isActive = true;
-    }
-
-    void MoveIntoTerritory()
-    {
-        transform.position += Vector3.right * direction * speed * Time.deltaTime;
-
-        CheckWarning();
-
         if (transform.position.x >= minX && transform.position.x <= maxX)
         {
             enteredTerritory = true;
-            direction = Random.value < 0.5f ? 1 : -1;
-            UpdateFlip();
         }
     }
 
-    void CheckWarning()
+    private void HandlePatrolLogic()
     {
-        if (warningShown || warningSpritePrefab == null || cam == null)
-            return;
+        // Wenden an den harten Grenzen
+        if (direction == 1 && transform.position.x >= maxX)
+        {
+            ChangeDirection(-1);
+        }
+        else if (direction == -1 && transform.position.x <= minX)
+        {
+            ChangeDirection(1);
+        }
 
-        float edgeX = direction > 0 ? minX : maxX;
+        // Zufälliges Umdrehen zwischendurch
+        if (Time.time >= nextDirectionChangeTime)
+        {
+            if (Random.value < randomTurnChance)
+            {
+                ChangeDirection(direction * -1);
+            }
+            SetNextRandomTurnTime();
+        }
 
-        Vector3 viewportPos = cam.WorldToViewportPoint(
-            new Vector3(edgeX, transform.position.y, 0f)
-        );
+        // Pause zum Kacken
+        if (Random.value < pauseChance)
+        {
+            StartCoroutine(PauseRoutine());
+        }
+    }
 
-        // Noch außerhalb des Screens?
-        if (viewportPos.x > 0f && viewportPos.x < 1f)
+    private void CheckWarningTrigger()
+    {
+        if (warningShown || warningSpritePrefab == null || cam == null || player == null) return;
+
+        float targetEdge = (direction > 0) ? minX : maxX;
+        Vector3 viewPos = cam.WorldToViewportPoint(new Vector3(targetEdge, transform.position.y, 0f));
+
+        if (viewPos.x > 0f && viewPos.x < 1f)
         {
             warningShown = true;
-            StartCoroutine(ShowWarning());
-            Debug.Log("Warning triggered");
-
+            StartCoroutine(ShowWarningRoutine());
         }
     }
 
-
-    IEnumerator ShowWarning()
+    IEnumerator ShowWarningRoutine()
     {
         GameObject w = Instantiate(warningSpritePrefab);
-
-        SpriteRenderer sr = w.GetComponent<SpriteRenderer>();
-        if (sr != null)
-            sr.sortingOrder = 100;
-
-        while (true)
+        while (w != null && player != null)
         {
-            if (player == null)
-                break;
+            // Warnung klebt am Player (X) und Möwe (Y)
+            w.transform.position = new Vector3(player.position.x + warningPlayerOffsetX, transform.position.y, 0f);
 
-            float screenX = direction > 0
-                ? warningScreenInset
-                : 1f - warningScreenInset;
-
-            float birdViewportY =
-                cam.WorldToViewportPoint(transform.position).y;
-
-
-            Vector3 viewportPos = new Vector3(
-                screenX,
-                birdViewportY,
-                cam.nearClipPlane
-            );
-
-            Vector3 worldPos = cam.ViewportToWorldPoint(viewportPos);
-            worldPos.z = 0f;
-
-            // 🔒 Hält konstanten Welt-Abstand zum Player
-            worldPos.x = player.position.x + warningPlayerOffsetX;
-
-            w.transform.position = worldPos;
-
-            // ❌ Verschwinden kurz vor Treffpunkt
-            float distance = Mathf.Abs(transform.position.x - w.transform.position.x);
-            if (distance <= warningDisappearDistance)
+            if (Mathf.Abs(transform.position.x - w.transform.position.x) < warningDisappearDistance)
                 break;
 
             yield return null;
         }
-
-        Destroy(w);
+        if (w != null) Destroy(w);
     }
 
-
-
-
-    void MoveOnPath()
+    private void ChangeDirection(int newDir)
     {
-        transform.position += Vector3.right * direction * speed * Time.deltaTime;
-
-        if (transform.position.x <= minX)
-            SetDirection(1);
-
-        if (transform.position.x >= maxX)
-            SetDirection(-1);
-    }
-
-    void FollowPlayer()
-    {
-        float delta = player.position.x - transform.position.x;
-
-        if (Mathf.Abs(delta) <= followTolerance)
-            return;
-
-        SetDirection(delta > 0 ? 1 : -1);
-        transform.position += Vector3.right * direction * speed * Time.deltaTime;
-    }
-
-    void SetDirection(int dir)
-    {
-        if (direction == dir) return;
-        direction = dir;
+        direction = newDir;
+        currentSpeed = Random.Range(minSpeed, maxSpeed); 
         UpdateFlip();
     }
 
-    void UpdateFlip()
+    private void SetNextRandomTurnTime()
     {
-        Vector3 scale = transform.localScale;
-        scale.x = Mathf.Abs(scale.x) * direction;
-        transform.localScale = scale;
+        nextDirectionChangeTime = Time.time + Random.Range(2f, 6f);
     }
+
+    private void UpdateFlip()
+    {
+        Vector3 s = transform.localScale;
+        s.x = Mathf.Abs(s.x) * direction;
+        transform.localScale = s;
+    }
+
+    public void Activate() => isActive = true;
 
     IEnumerator PauseRoutine()
     {
@@ -244,27 +185,15 @@ public class Bird : MonoBehaviour
     void SpawnShit()
     {
         if (shitPrefab == null) return;
-
-        BirdShit shit = shitPrefab.GetComponent<BirdShit>();
-        Vector3 pos = transform.position;
-
-        if (shit != null)
-        {
-            pos.x += shit.spawnOffsetX;
-            pos.y += shit.spawnOffsetY;
-        }
-
-        GameObject s = Instantiate(shitPrefab, pos, Quaternion.identity);
-
-        if (shit != null)
-            s.GetComponent<BirdShit>().deathCanvas = deathCanvas;
-
-        SFXManager.instance.PlaySeagullShitSound(s.transform, 0.5f);
+        GameObject s = Instantiate(shitPrefab, transform.position, Quaternion.identity);
+        if (s.GetComponent<BirdShit>() != null) s.GetComponent<BirdShit>().deathCanvas = deathCanvas;
+        if (SFXManager.instance != null) SFXManager.instance.PlaySeagullShitSound(s.transform, 0.5f);
     }
 
+    // ------------------ KOLLISIONEN (Inkl. Barthaar-Logik) ------------------
     void OnTriggerEnter2D(Collider2D col)
     {
-        // ✂️ Strähnen durchschneiden
+        // 1. Barthaar-Strähnen reißen lassen
         BeardSegmentProxy proxy = col.GetComponent<BeardSegmentProxy>();
         if (proxy != null)
         {
@@ -272,27 +201,24 @@ public class Bird : MonoBehaviour
             return;
         }
 
-        // 🗑️ Optionaler Despawn-Trigger
+        // 2. Despawn bei Trigger-Objekt
         if (despawnTriggerObject != null && col.gameObject == despawnTriggerObject)
         {
             Destroy(gameObject);
             return;
         }
 
-        // 💀 Player getroffen
+        // 3. Player Game Over
         if (col.CompareTag("Player"))
         {
-            SFXManager.instance.PlayShitSplashSound(proxy.transform, 0.5f);
+            if (SFXManager.instance != null) SFXManager.instance.PlayShitSplashSound(transform, 0.5f);
             TriggerGameOver();
         }
     }
 
-
     void TriggerGameOver()
     {
-        if (deathCanvas != null)
-            deathCanvas.SetActive(true);
-
+        if (deathCanvas != null) deathCanvas.SetActive(true);
         Time.timeScale = 0f;
     }
 }
