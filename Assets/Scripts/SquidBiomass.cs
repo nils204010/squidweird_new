@@ -165,6 +165,7 @@ public class SquidBiomass : MonoBehaviour
     }
     
     private void Eat(GameObject food) {
+        SFXManager.instance.PlayMunchSound(food.transform, .5f);
         GainBiomass(nutritionPerFood);
         Destroy(food);
     }
