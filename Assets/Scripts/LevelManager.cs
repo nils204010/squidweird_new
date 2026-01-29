@@ -22,6 +22,7 @@ public class LevelManager : MonoBehaviour
     public GameObject volumeCanvas;
 
     public GameObject gameOverCanvas;
+    public GameObject gameOverCanvasSeagull;
     public GameObject LevelFinishedCanvas;
 
     [Header("Respawn Points (Element 0 = Start Point)")]
@@ -131,7 +132,9 @@ public class LevelManager : MonoBehaviour
     public void RespawnPlayer()
     {
         // 1. Hide the Death Canvas immediately so the player sees the game
-        gameOverCanvas.SetActive(false);   
+        gameOverCanvas.SetActive(false);
+        if (gameOverCanvasSeagull != null)
+            gameOverCanvasSeagull.SetActive(false);   
         StartCoroutine(RespawnCoroutine());
         
     }
