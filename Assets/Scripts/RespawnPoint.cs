@@ -37,10 +37,10 @@ public class RespawnPoint : MonoBehaviour
         {
             PointActivated = true;
 
-            animator.SetTrigger("Activate");
+            animator?.SetTrigger("Activate");
             levelManager.ActivateRespawnPoint(this);
 
-            SFXManager.instance.PlayRaiseFlagSound(collision.transform, 0.5f);
+            SFXManager.PlaySound(Sound.RaiseFlag, collision.transform, 0.5f);
         }
     }
 }

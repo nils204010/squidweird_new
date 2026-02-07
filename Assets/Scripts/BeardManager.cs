@@ -1012,7 +1012,7 @@ public class BeardManager : MonoBehaviour
             joint.frequency = manager.frequency;
 
             Transform jointTransform = joint.transform;
-            SFXManager.instance.PlayAddSegmentSound(jointTransform, 0.5f);
+            SFXManager.PlaySound(Sound.AddSegment, jointTransform, 0.5f);
         }
         
 
@@ -1023,7 +1023,7 @@ public class BeardManager : MonoBehaviour
                 Transform jointTransform = joint.transform;
                 UnityEngine.Object.Destroy(joint);
                 joint = null;
-                SFXManager.instance.PlayRemoveSegmentSound(jointTransform, 0.5f);
+                SFXManager.PlaySound(Sound.RemoveSegment, jointTransform, 0.5f);
             }
         }
 
@@ -1070,7 +1070,7 @@ public class BeardManager : MonoBehaviour
         
             if (reason == AttachReason.UserAction)
             {
-                SFXManager.instance.PlayAttachSound(anchor.transform, 0.5f);
+                SFXManager.PlaySound(Sound.Attach, anchor.transform, 0.5f);
             }            
             
         }
@@ -1090,11 +1090,7 @@ public class BeardManager : MonoBehaviour
             }
 
             if (reason == DetachReason.UserAction)
-            {
-                SFXManager.instance.PlayDetachSound(anchorTransform, 0.5f);
-            }
-
-            
+                SFXManager.PlaySound(Sound.Detach, anchorTransform, 0.5f);
         }
 
         public void UpdateJointForce(float deltaTime, float maxDistance, float overloadDuration)

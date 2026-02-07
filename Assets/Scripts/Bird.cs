@@ -187,7 +187,7 @@ public class Bird : MonoBehaviour
         if (shitPrefab == null) return;
         GameObject s = Instantiate(shitPrefab, transform.position, Quaternion.identity);
         if (s.GetComponent<BirdShit>() != null) s.GetComponent<BirdShit>().deathCanvas = deathCanvas;
-        if (SFXManager.instance != null) SFXManager.instance.PlaySeagullShitSound(s.transform, 0.5f);
+        SFXManager.PlaySound(Sound.SeagullShit, s.transform, 0.5f);
     }
 
     // ------------------ KOLLISIONEN (Inkl. Barthaar-Logik) ------------------
@@ -211,7 +211,7 @@ public class Bird : MonoBehaviour
         // 3. Player Game Over
         if (col.CompareTag("Player"))
         {
-            if (SFXManager.instance != null) SFXManager.instance.PlayShitSplashSound(transform, 0.5f);
+            SFXManager.PlaySound(Sound.ShitSplash, transform, 0.5f);
             TriggerGameOver();
         }
     }

@@ -28,6 +28,9 @@
 # Visual Studio cache directory
 .vs/
 
+# Visual Studio Code
+.vscode/
+
 # Gradle cache directory
 .gradle/
 
@@ -35,6 +38,7 @@
 ExportedObj/
 .consulo/
 *.csproj
+*.slnx
 *.unityproj
 *.sln
 *.suo

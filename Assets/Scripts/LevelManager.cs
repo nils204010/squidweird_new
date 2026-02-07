@@ -36,14 +36,14 @@ public class LevelManager : MonoBehaviour
         Time.timeScale = 1f;                  // Zeit zurücksetzen
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
 
-        SFXManager.instance.PlayButtonSound();
+        SFXManager.PlaySound(Sound.Button);
     }
 
     public void Menu()
     {
         Time.timeScale = 1f;
         SceneManager.LoadScene("Menu");
-        SFXManager.instance.PlayButtonSound();
+        SFXManager.PlaySound(Sound.Button);
 
     }
 
@@ -51,13 +51,13 @@ public class LevelManager : MonoBehaviour
     {
         Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex + 1);
-        SFXManager.instance.PlayButtonSound();
+        SFXManager.PlaySound(Sound.Button);
 
     }
 
     public void GameOver()
     {
-        SFXManager.instance.PlayDeathSound(player.transform, 1f);
+        SFXManager.PlaySound(Sound.Death, player.transform);
         beardManager.ResetAll();
         
         
@@ -71,12 +71,12 @@ public class LevelManager : MonoBehaviour
         //gameOverCanvas.transform.position = worldPos;
         gameOverCanvas.SetActive(true);
 
-        SFXManager.instance.PlayGameOverSound(player.transform, 1f);
+        SFXManager.PlaySound(Sound.GameOver, player.transform);
     }
 
     public void LevelFinished()
     {
-        SFXManager.instance.PlayLevelFinishedSound(player.transform, 1f);
+        SFXManager.PlaySound(Sound.LevelFinished, player.transform);
         
         // Spiel einfrieren
         Time.timeScale = 0f;
@@ -241,7 +241,7 @@ public class LevelManager : MonoBehaviour
             controlCanvas.SetActive(false);
             Time.timeScale = 1f;
 
-            SFXManager.instance.PlayButtonSound();
+            SFXManager.PlaySound(Sound.Button);
 
         }
 
@@ -250,7 +250,7 @@ public class LevelManager : MonoBehaviour
             menuCanvas.SetActive(false);
             controlCanvas.SetActive(true);
 
-            SFXManager.instance.PlayButtonSound();
+            SFXManager.PlaySound(Sound.Button);
         
         }
 
@@ -259,7 +259,7 @@ public class LevelManager : MonoBehaviour
             controlCanvas.SetActive(false);
             menuCanvas.SetActive(true);
 
-            SFXManager.instance.PlayButtonSound();
+            SFXManager.PlaySound(Sound.Button);
         }
 
         public void loadVolumeCanvas()
@@ -267,7 +267,7 @@ public class LevelManager : MonoBehaviour
             menuCanvas.SetActive(false);
             volumeCanvas.SetActive(true);         
 
-            SFXManager.instance.PlayButtonSound();   
+            SFXManager.PlaySound(Sound.Button);   
         }
 
         public void leaveVolumeCanvas()
@@ -275,6 +275,6 @@ public class LevelManager : MonoBehaviour
             volumeCanvas.SetActive(false);
             menuCanvas.SetActive(true);
 
-            SFXManager.instance.PlayButtonSound();
+            SFXManager.PlaySound(Sound.Button);
         }
 }

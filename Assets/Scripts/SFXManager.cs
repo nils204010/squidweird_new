@@ -3,115 +3,50 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine.EventSystems;
 
+public enum Sound
+{
+    Attach = 0,
+    Detach = 1,
+    Death = 2,
+    Button = 3,
+    AddSegment = 4,
+    RemoveSegment = 5,
+    WallBreak = 6,
+    GameOver = 7,
+    BrunFlesh = 8,
+    Alarm = 9,
+    Seagull = 10,
+    SeagullShit = 11,
+    LevelFinished = 12,
+    ShitSplash = 13,
+    RaiseFlag = 14,
+}
+
 public class SFXManager : MonoBehaviour
 {
-    public static SFXManager instance;
+    private static SFXManager instance;
+    private AudioSource audioSource = null;
 
     [SerializeField] private AudioSource soundFXObject;
-    [SerializeField] private AudioClip[] audioClip;
+    [SerializeField] private AudioClip[] audioClips;
 
     private void Awake()
     {
-        if (instance == null)
-        {
-            instance = this;
-        }
+        instance ??= this;
     }
 
-
-    public void PlaySoundFXClip(AudioClip audioClip, Transform spawnTransform, float volume)
+    public static void PlaySound(Sound sound, Transform spawnTransform = null, float volume = 1f)
     {
         //spawn in gameObject       
-        AudioSource audioSource = Instantiate(soundFXObject, spawnTransform.position, Quaternion.identity);
+        spawnTransform ??= instance.transform;
+        instance.audioSource ??= Instantiate(instance.soundFXObject, spawnTransform.position, Quaternion.identity);
 
-        //assign the audioClip
-        audioSource.clip = audioClip;
-
+        if ((int)sound >= instance.audioClips.Length)
+            return;
+        
         //assign volume
-        audioSource.volume = volume;
-
+        instance.audioSource.volume = volume;
         //play sound
-        audioSource.Play();
-
-        //get length of soundFX clip
-        float clipLength = audioSource.clip.length;
-
-        //destroy the clip after its length
-        Destroy(audioSource.gameObject, clipLength);
-    }
-
-    public void PlayAttachSound(Transform spawnTransform, float volume)
-    {
-        PlaySoundFXClip(audioClip[0], spawnTransform, volume);
-    }
-
-    public void PlayDetachSound(Transform spawnTransform, float volume)
-    {
-        PlaySoundFXClip(audioClip[1], spawnTransform, volume);
-    }
-
-    public void PlayDeathSound(Transform spawnTransform, float volume)
-    {
-        PlaySoundFXClip(audioClip[2], spawnTransform, volume);
-    }
-
-    public void PlayButtonSound()
-    {
-        PlaySoundFXClip(audioClip[3], transform, 1f);
-    }
-
-    public void PlayAddSegmentSound(Transform spawnTransform, float volume)
-    {
-        PlaySoundFXClip(audioClip[4], spawnTransform, volume);
-    }
-
-    public void PlayRemoveSegmentSound(Transform spawnTransform, float volume)
-    {
-        PlaySoundFXClip(audioClip[5], spawnTransform, volume);
-    }
-
-    public void PlayWallBreakSound(Transform spawnTransform, float volume)
-    {
-        PlaySoundFXClip(audioClip[6], spawnTransform, volume);
-    }
-
-    public void PlayGameOverSound(Transform spawnTransform, float volume)
-    {
-        PlaySoundFXClip(audioClip[7], spawnTransform, volume);
-    }
-
-    public void PlayBrunFleshSound(Transform spawnTransform, float volume)
-    {
-        PlaySoundFXClip(audioClip[8], spawnTransform, volume);
-    }
-
-    public void PlayAlarmSound(Transform spawnTransform, float volume)
-    {
-        PlaySoundFXClip(audioClip[9], spawnTransform, volume);
-    }
-
-    public void PlaySeagullSound(Transform spawnTransform, float volume)
-    {
-        PlaySoundFXClip(audioClip[10], spawnTransform, volume);
-    }
-
-    public void PlaySeagullShitSound(Transform spawnTransform, float volume)
-    {
-        PlaySoundFXClip(audioClip[11], spawnTransform, volume);
-    }
-
-    public void PlayLevelFinishedSound(Transform spawnTransform, float volume)
-    {
-        PlaySoundFXClip(audioClip[12], spawnTransform, volume);
-    }
-
-    public void PlayShitSplashSound(Transform spawnTransform, float volume)
-    {
-        PlaySoundFXClip(audioClip[13], spawnTransform, volume);
-    }
-
-    public void PlayRaiseFlagSound(Transform spawnTransform, float volume)
-    {
-        PlaySoundFXClip(audioClip[14], spawnTransform, volume);
+        instance.audioSource.PlayOneShot(instance.audioClips[(int)sound]);
     }
 }

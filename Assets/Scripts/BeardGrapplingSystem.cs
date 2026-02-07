@@ -586,7 +586,7 @@ public class BeardVisualizer2D_GrapplePhysics : MonoBehaviour
         s.isAttached = false;
         s.targetAnchor = null;
 
-        SFXManager.instance.PlaySoundFXClip(soundClips[0], s.targetAnchor, 0.5f);
+        SFXManager.PlaySound(Sound.Attach, s.targetAnchor, 0.5f);
     }
 
     void DetachStrandForQFeature(BeardStrand s)
