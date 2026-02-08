@@ -114,4 +114,9 @@ public class SFXManager : MonoBehaviour
     {
         PlaySoundFXClip(audioClip[14], spawnTransform, volume);
     }
+
+    public void PlayMunchSound(Transform spawnTransform, float volume)
+    {
+        PlaySoundFXClip(audioClip[15], spawnTransform, volume);
+    }
 }
