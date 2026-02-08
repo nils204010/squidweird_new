@@ -11,6 +11,9 @@ public class SquidBiomass : MonoBehaviour
     [Header("References")]
     [Tooltip("Zieh hier das Kind-Objekt 'BodyVisuals' rein")]
     public Transform visualBody; 
+
+    [Tooltip("CircleCollider2D vom Kind-Objekt 'Head'")]
+    public CircleCollider2D headCollider;
     
     [Header("Scaling")]
     public float massScaleFactor = 0.05f; 
@@ -31,6 +34,8 @@ public class SquidBiomass : MonoBehaviour
     private float initialColliderRadius;
     private float initialMass; // <--- NEU: Speichert die Masse aus dem Rigidbody
     private float startBiomass;   
+    private float initialHeadColliderRadius;
+    private Vector2 initialHeadColliderOffset;
 
     private void Start()
     {
@@ -49,6 +54,14 @@ public class SquidBiomass : MonoBehaviour
         
         if (col != null) initialColliderRadius = col.radius;
         if (rb != null)  initialMass = rb.mass; // <--- NEU: Wir merken uns, was im Inspector stand
+        
+        if (headCollider == null)
+            headCollider = transform.Find("Head").GetComponent<CircleCollider2D>();
+        if (headCollider != null)
+            initialHeadColliderRadius = headCollider.radius;
+            initialHeadColliderOffset = headCollider.offset;
+
+        
 
         UpdateBodySize();
     }
@@ -109,6 +122,21 @@ public class SquidBiomass : MonoBehaviour
             // Verhältnis berechnen für den Radius
             float ratio = newVisualScale.x / initialVisualScale.x;
             col.radius = initialColliderRadius * ratio;
+        }
+
+        if (headCollider != null)
+        {
+            float ratio = newVisualScale.x / initialVisualScale.x;
+            float newRadius = initialHeadColliderRadius * ratio;
+            float radiusDiff = newRadius - initialHeadColliderRadius;
+
+            headCollider.radius = newRadius;
+
+            // Offset kompensieren (unten fixieren)
+            headCollider.offset = initialHeadColliderOffset + Vector2.up * radiusDiff;
+
+            Debug.Log(headCollider.offset);
+            Debug.Log(headCollider.radius);
         }
 
         // ---------------------------------------------------------
