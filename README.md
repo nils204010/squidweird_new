@@ -13,10 +13,12 @@ A 2D Unity platformer prototype where the player uses multiple â€œbeard strandsâ
 - `Space`: Jump
 - `Left Mouse`: Shoot/extend active strand
 - `Right Mouse`: Detach active strand
-- `Mouse Wheel`: Switch active strand
+- `Mouse Wheel` or `1` - `5` : Switch active strand
 - `W/S`: Extend/shorten strand
 - `E`: Detach all strands
+- `C`: Cut active string
 - `Q`: Special action (when exactly 2 strands are attached to different anchors and are short enough, creates a platform + boost)
+- `O,P`: zoom-in and out 
 - `Esc`: In-game menu
 
 **Requirements**
@@ -43,4 +45,8 @@ A 2D Unity platformer prototype where the player uses multiple â€œbeard strandsâ
 **Notes**
 - Grappling logic lives in `Assets/Scripts/BeardGrapplingSystem.cs`.
 - Player movement is implemented in `Assets/Scripts/Walking.cs`.
+
+**Known Issues**
+- You may encounter invisible walls; you can overcome them by jumping or briefly moving in the opposite direction.
+- If you run into issues with your tentacles, press `K` to reload the tentacles.
 
