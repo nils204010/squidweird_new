@@ -1050,30 +1050,30 @@ public class BeardManager : MonoBehaviour
             RemoveJoint();
         }
 
-        public void AttachToAnchor(GameObject anchor, AttachReason reason = AttachReason.UserAction)
-        {
-            if (attachedAnchor != null || anchor.GetComponent<Rigidbody2D>() == null) return;
-
-            attachedAnchor = anchor;
-
-            Transform anchorTransform = anchor.transform;
-
-            if (anchorjoint == null)
+            public void AttachToAnchor(GameObject anchor, AttachReason reason = AttachReason.UserAction)
             {
-                anchorjoint = rb.gameObject.AddComponent<FixedJoint2D>();
-                this.rb.position = anchor.transform.position;
+                if (attachedAnchor != null || anchor.GetComponent<Rigidbody2D>() == null) return;
+
+                attachedAnchor = anchor;
+
+                Transform anchorTransform = anchor.transform;
+
+                if (anchorjoint == null)
+                {
+                    anchorjoint = rb.gameObject.AddComponent<FixedJoint2D>();
+                    this.rb.position = anchor.transform.position;
+                }
+                
+                anchorjoint.connectedBody = anchor.GetComponent<Rigidbody2D>();
+                anchorjoint.enableCollision = false;
+
+            
+                if (reason == AttachReason.UserAction)
+                {
+                    SFXManager.instance.PlayAttachSound(anchor.transform, 0.5f);
+                }            
+                
             }
-            
-            anchorjoint.connectedBody = anchor.GetComponent<Rigidbody2D>();
-            anchorjoint.enableCollision = false;
-
-        
-            if (reason == AttachReason.UserAction)
-            {
-                SFXManager.instance.PlayAttachSound(anchor.transform, 0.5f);
-            }            
-            
-        }
 
         public void DetachFromAnchor(DetachReason reason = DetachReason.UserAction)
         {
