@@ -6,10 +6,11 @@ physics-based grappling and swinging system. The project focuses on grappling
 mechanics, platforming, and experimental interactions (e.g., temporary platforms
 between two anchors).
 
-**Features** - Multiple tentacles with spring physics, target tracking, and
-break logic under high force. - Grappling to anchor points with dynamic strand
-length. - 2D platforming with jump/run, respawn system, and level progression. -
-UI menu and audio/SFX management.
+**Features** 
+- Multiple tentacles with spring physics, target tracking, and break logic under high force.
+- Grappling to anchor points with dynamic strand length.
+- 2D platforming with jump/run, respawn system, and level progression.
+- UI menu and audio/SFX management.
 
 **Controls (Default)** 
 - `A/D`: Move
@@ -42,6 +43,7 @@ platform + boost)
 **Notes** - Grappling logic lives in `Assets/Scripts/BeardGrapplingSystem.cs`. -
 Player movement is implemented in `Assets/Scripts/Walking.cs`.
 
-**Known Issues** - You may encounter invisible walls; you can overcome them by
-jumping or briefly moving in the opposite direction. - If you run into issues
-with your tentacles, press `K` to reload the tentacles.
+**Known Issues** 
+- You may encounter invisible walls; you can overcome them by
+jumping or briefly moving in the opposite direction.
+- If you run into issues with your tentacles, press `K` to reload the tentacles.
