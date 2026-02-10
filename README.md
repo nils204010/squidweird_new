@@ -1,4 +1,5 @@
-=\# BeardSwing
+Squidweird
+
 
 A 2D Unity platformer prototype where the player uses multiple “tentacles” as a
 physics-based grappling and swinging system. The project focuses on grappling
