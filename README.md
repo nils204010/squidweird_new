@@ -11,12 +11,19 @@ break logic under high force. - Grappling to anchor points with dynamic strand
 length. - 2D platforming with jump/run, respawn system, and level progression. -
 UI menu and audio/SFX management.
 
-**Controls (Default)** - `A/D`: Move - `Space`: Jump - `Left Mouse`: Attach
-active tentacle - `Right Mouse`: Detach active tentacle - `Mouse Wheel` or `1` -
-`5` : Switch active tentacle - `W/S`: Extend/shorten tentacle - `E`: Detach all
-tentacles - `C`: Cut active tentacle - `Q`: Special action (when exactly 2
-tentacles are attached to different anchors and are short enough, creates a
-platform + boost) - `O,P`: zoom-in and out - `Esc`: In-game menu
+**Controls (Default)** 
+- `A/D`: Move
+- `Space`: Jump
+- `Left Mouse`: Attach active tentacle 
+-`Right Mouse`: Detach active tentacle
+- `Mouse Wheel` or `1`-`5` : Switch active tentacle
+- `W/S`: Extend/shorten tentacle
+- `E`: Detach all tentacles
+- `C`: Cut active tentacle
+- `Q`: Special action (when exactly 2 tentacles are attached to different anchors and are short enough, creates a
+platform + boost)
+- `O,P`: zoom-in and out
+- `Esc`: In-game menu
 
 **Requirements** - Unity `6000.2.9f1` (see `ProjectSettings/ProjectVersion.txt`)
 
