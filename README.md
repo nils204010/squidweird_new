@@ -28,8 +28,10 @@ platform + boost)
 
 **Requirements** - Unity `6000.2.9f1` (see `ProjectSettings/ProjectVersion.txt`)
 
-**Run in Editor** 1. Open the project in Unity. 2. Load
+**Run the Game** 1. Open the project in Unity. 2. Load
 `Assets/Scenes/Menu.unity`. 3. Press Play.
+
+or use the BeardClimbing.exe in the EXE Folder
 
 **Build Scenes (Order)** 1. `Assets/Scenes/Menu.unity` 2.
 `Assets/Scenes/LevelTutorial.unity` 3. `Assets/Scenes/Level_3.unity` 4.
