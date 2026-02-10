@@ -15,7 +15,7 @@ UI menu and audio/SFX management.
 - `A/D`: Move
 - `Space`: Jump
 - `Left Mouse`: Attach active tentacle 
--`Right Mouse`: Detach active tentacle
+- `Right Mouse`: Detach active tentacle
 - `Mouse Wheel` or `1`-`5` : Switch active tentacle
 - `W/S`: Extend/shorten tentacle
 - `E`: Detach all tentacles
