@@ -24,7 +24,7 @@ public class LocationSpawner : MonoBehaviour
 
     public void Start()
     {
-        StartSpawning();
+        //StartSpawning();
     }
 
     private void Update()
@@ -37,13 +37,17 @@ public class LocationSpawner : MonoBehaviour
         {
             Spawn();
             _timer = 0f;
+            Debug.Log("Spawning");
+
         }
     }
 
     public void StartSpawning()
     {
+        if (_isSpawning) return;
+
         _isSpawning = true;
-        _timer = 0f; 
+        //_timer = 0f; 
     }
 
     public void StopSpawning()
