@@ -20,9 +20,9 @@ between two anchors).
 - `Mouse Wheel` or `1`-`5` : Switch active tentacle
 - `W/S`: Extend/shorten tentacle
 - `E`: Detach all tentacles
+- `F`: Grow new segemnts starting from the anchor you are attached to
 - `C`: Cut active tentacle
-- `Q`: Special action (when exactly 2 tentacles are attached to different anchors and are short enough, creates a
-platform + boost)
+- `Q`: Auto attach to a neare anchorpoint (available if anchor pulsates)
 - `O,P`: zoom-in and out
 - `Esc`: In-game menu
 
