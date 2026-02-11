@@ -33,9 +33,6 @@ between two anchors).
 
 or use the BeardClimbing.exe in the EXE Folder
 
-**Build Scenes (Order)** 1. `Assets/Scenes/Menu.unity` 2.
-`Assets/Scenes/LevelTutorial.unity` 3. `Assets/Scenes/Level_3.unity` 4.
-`Assets/Scenes/Level_4_Enemies.unity` 5. `Assets/Scenes/MainScene.unity`
 
 **Project Structure (Partial)** - `Assets/Scenes/`: Game and test scenes -
 `Assets/Scripts/`: Gameplay logic (movement, grappling, enemies, UI, audio) -
