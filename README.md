@@ -22,8 +22,8 @@ between two anchors).
 - `E`: Detach all tentacles
 - `F`: Grow new segemnts starting from the anchor you are attached to
 - `C`: Cut active tentacle
-- `Q`: Auto attach to a neare anchorpoint (available if anchor pulsates)
-- `O,P`: zoom-in and out
+- `Q`: Auto attach to a near anchorpoint (available if anchor pulsates)
+- `O/P`: zoom-in and out
 - `Esc`: In-game menu
 
 **Requirements** - Unity `6000.2.9f1` (see `ProjectSettings/ProjectVersion.txt`)
