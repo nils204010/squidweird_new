@@ -31,7 +31,7 @@ between two anchors).
 **Run the Game** 1. Open the project in Unity. 2. Load
 `Assets/Scenes/Menu.unity`. 3. Press Play.
 
-or use the BeardClimbing.exe in the EXE Folder
+or use the BeardClimbing.exe in the EXE Folder (keep in mind that the controls may be buggy in this version)
 
 
 **Project Structure (Partial)** - `Assets/Scenes/`: Game and test scenes -
@@ -46,3 +46,4 @@ Player movement is implemented in `Assets/Scripts/Walking.cs`.
 - You may encounter invisible walls; you can overcome them by
 jumping or briefly moving in the opposite direction.
 - If you run into issues with your tentacles, press `K` to reload the tentacles.
+- The controlling in the .exe version may be buggy at this time on some devices so better try it out in unity 
